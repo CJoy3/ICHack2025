@@ -36,40 +36,45 @@ def run_model():
         generated_code = f"Error calling OpenAI API: {str(e)}"
     
     if model_type == "linearRegression":
-        csv_data = data.get("csv_data")
+        train_csv = data.get("train_csv_data")
+        predict_csv = data.get("predict_csv_data")
         try:
             ratio = float(data.get("ratio", 0.7))
         except Exception as e:
             return jsonify({"error": "Invalid ratio: " + str(e)}), 400
         
-        if not csv_data:
-            return jsonify({"error": "Missing csv_data in the payload."}), 400
+        if not train_csv:
+            return jsonify({"error": "Missing train_csv_data in the payload."}), 400
+        if not predict_csv:
+            return jsonify({"error": "Missing predict_csv_data in the payload."}), 400
 
         try:
-            # Parse CSV: each row separated by newline, each value separated by comma.
-            rows = csv_data.strip().splitlines()
-            data_list = [list(map(float, row.split(','))) for row in rows if row.strip() != '']
-            data_array = np.array(data_list)
+            # Parse training CSV data
+            train_rows = train_csv.strip().splitlines()
+            train_list = [list(map(float, row.split(','))) for row in train_rows if row.strip() != '']
+            train_array = np.array(train_list)
         except Exception as e:
-            return jsonify({"error": "Error parsing csv_data: " + str(e)}), 400
+            return jsonify({"error": "Error parsing train_csv_data: " + str(e)}), 400
 
-        # Determine split index
-        n_total = len(data_array)
-        n_train = int(ratio * n_total)
-        if n_train < 1 or n_train >= n_total:
-            return jsonify({"error": "Invalid ratio resulting in empty train or test set."}), 400
-        
         try:
-            X_train = data_array[:n_train, :-1]
-            y_train = data_array[:n_train, -1]
-            X_test = data_array[n_train:, :-1]
+            # Parse prediction CSV data
+            predict_rows = predict_csv.strip().splitlines()
+            predict_list = [list(map(float, row.split(','))) for row in predict_rows if row.strip() != '']
+            X_predict = np.array(predict_list)
         except Exception as e:
-            return jsonify({"error": "Error processing data arrays: " + str(e)}), 400
-        
+            return jsonify({"error": "Error parsing predict_csv_data: " + str(e)}), 400
+
+        try:
+            # Assume training data rows contain features and target (last column)
+            X_train = train_array[:, :-1]
+            y_train = train_array[:, -1]
+        except Exception as e:
+            return jsonify({"error": "Error processing train data: " + str(e)}), 400
+
         try:
             model = LinearRegression()
             model.fit(X_train, y_train)
-            predictions = model.predict(X_test).tolist()
+            predictions = model.predict(X_predict).tolist()
         except Exception as e:
             return jsonify({"error": "Error training model or making predictions: " + str(e)}), 500
         

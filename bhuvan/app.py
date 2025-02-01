@@ -6,9 +6,13 @@ import numpy as np
 # Regression models
 from sklearn.linear_model import LinearRegression, SGDRegressor, LogisticRegression
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import PolynomialFeatures
+from sklearn.preprocessing import PolynomialFeatures, LabelEncoder
 # Classification model
 from sklearn.ensemble import RandomForestClassifier
+
+# For CSV parsing with potential string data
+from io import StringIO
+import pandas as pd
 
 app = Flask(__name__, static_folder='static')
 
@@ -25,7 +29,7 @@ def run_model():
     model_type = data.get("model_type", "")
     model_name = data.get("model_name", "Unnamed Model")
     try:
-        ratio = float(data.get("ratio", 0.7))
+        ratio = float(data.get("ratio", 0.2))
     except Exception as e:
         return jsonify({"error": "Invalid ratio: " + str(e)}), 400
 
@@ -61,27 +65,54 @@ def run_model():
         return jsonify({"error": "Missing predict_csv_data in the payload."}), 400
 
     try:
-        # Parse training CSV data: rows separated by newline, values separated by comma.
-        train_rows = train_csv.strip().splitlines()
-        train_list = [list(map(float, row.split(','))) for row in train_rows if row.strip() != '']
-        train_array = np.array(train_list)
+        # Parse CSV data using pandas to allow for mixed (string/numeric) types.
+        df_train = pd.read_csv(StringIO(train_csv), header=None)
+        df_predict = pd.read_csv(StringIO(predict_csv), header=None)
     except Exception as e:
-        return jsonify({"error": "Error parsing train_csv_data: " + str(e)}), 400
+        return jsonify({"error": "Error parsing CSV data: " + str(e)}), 400
 
-    try:
-        # Parse prediction CSV data similarly.
-        predict_rows = predict_csv.strip().splitlines()
-        predict_list = [list(map(float, row.split(','))) for row in predict_rows if row.strip() != '']
-        X_predict = np.array(predict_list)
-    except Exception as e:
-        return jsonify({"error": "Error parsing predict_csv_data: " + str(e)}), 400
+    # Separate features (X) and target (y) for training data.
+    X_train = df_train.iloc[:, :-1].copy()
+    y_train = df_train.iloc[:, -1].copy()
+
+    # Process all object-valued (string) features by converting to lower case and encoding.
+    encoders = {}
+    for col in X_train.columns:
+        if X_train[col].dtype == object:
+            # Standardize by lowercasing
+            X_train[col] = X_train[col].str.lower()
+            le = LabelEncoder()
+            X_train[col] = le.fit_transform(X_train[col])
+            encoders[col] = le
+
+    # Process prediction data similarly.
+    X_predict = df_predict.copy()
+    for col in X_predict.columns:
+        if X_predict[col].dtype == object:
+            X_predict[col] = X_predict[col].str.lower()
+            if col in encoders:
+                try:
+                    X_predict[col] = encoders[col].transform(X_predict[col])
+                except Exception as e:
+                    return jsonify({"error": f"Error encoding prediction data in column {col}: " + str(e)}), 400
+            else:
+                le = LabelEncoder()
+                X_predict[col] = le.fit_transform(X_predict[col])
+                encoders[col] = le
+
+    # If the target (y_train) is string-valued, standardize it to lower case and then encode.
+    target_encoder = None
+    if y_train.dtype == object:
+        y_train = y_train.str.lower()
+        target_encoder = LabelEncoder()
+        y_train = target_encoder.fit_transform(y_train)
 
     predictions = None
     try:
         # For regression models, assume last column in training data is target.
         if model_type in ["linearRegression", "polynomialRegression", "sgdRegression"]:
-            X_train = train_array[:, :-1]
-            y_train = train_array[:, -1]
+            if X_train.shape[0] == 0:
+                return jsonify({"error": "No training data provided."}), 400
             if model_type == "linearRegression":
                 model = LinearRegression()
             elif model_type == "polynomialRegression":
@@ -89,17 +120,28 @@ def run_model():
             elif model_type == "sgdRegression":
                 model = SGDRegressor(max_iter=1000, tol=1e-3)
             model.fit(X_train, y_train)
-            predictions = model.predict(X_predict).tolist()
+            preds = model.predict(X_predict)
+            # If the target was originally a string, round predictions and inverse-transform.
+            if target_encoder is not None:
+                preds = np.clip(np.rint(preds), 0, len(target_encoder.classes_)-1).astype(int)
+                predictions = target_encoder.inverse_transform(preds).tolist()
+            else:
+                predictions = preds.tolist()
         # For classification models, assume last column in training data is the class label.
         elif model_type in ["logisticRegression", "randomForest"]:
-            X_train = train_array[:, :-1]
-            y_train = train_array[:, -1].astype(int)
+            if X_train.shape[0] == 0:
+                return jsonify({"error": "No training data provided."}), 400
+            # For string targets, using RandomForestClassifier can sometimes be more robust.
             if model_type == "logisticRegression":
                 model = LogisticRegression(max_iter=1000)
             elif model_type == "randomForest":
                 model = RandomForestClassifier()
             model.fit(X_train, y_train)
-            predictions = model.predict(X_predict).tolist()
+            preds = model.predict(X_predict)
+            if target_encoder is not None:
+                predictions = target_encoder.inverse_transform(preds).tolist()
+            else:
+                predictions = preds.tolist()
         else:
             return jsonify({"error": "Model type not supported."}), 400
     except Exception as e:

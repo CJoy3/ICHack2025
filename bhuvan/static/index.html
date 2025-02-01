@@ -451,17 +451,22 @@
         <button class="upload-btn">Upload</button>
       `;
       dropElem.appendChild(menu);
-      // Paste button handler – FIXED: set innerHTML instead of textContent so that the drop area is updated correctly.
-      menu.querySelector('.paste-btn').addEventListener('click', () => {
+      // Paste button handler – FIXED: now stops propagation and removes the menu before updating.
+      menu.querySelector('.paste-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        // Remove the menu before prompting so that it doesn't interfere.
+        menu.remove();
         const csv = window.prompt("Paste CSV data here (rows separated by newlines, values separated by commas):");
         if (csv && csv.trim().length > 0) {
           dropElem.setAttribute('data-csv', csv);
           dropElem.innerHTML = "Data Loaded";
         }
-        menu.remove();
       });
       // Upload button handler
-      menu.querySelector('.upload-btn').addEventListener('click', () => {
+      menu.querySelector('.upload-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.accept = '.csv,text/csv';

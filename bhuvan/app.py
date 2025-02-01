@@ -1,8 +1,14 @@
 import os
 from flask import Flask, request, jsonify, send_from_directory
 import openai
-from sklearn.linear_model import LinearRegression
 import numpy as np
+
+# Regression models
+from sklearn.linear_model import LinearRegression, SGDRegressor, LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures
+# Classification model
+from sklearn.ensemble import RandomForestClassifier
 
 app = Flask(__name__, static_folder='static')
 
@@ -18,12 +24,23 @@ def run_model():
     data = request.get_json()
     model_type = data.get("model_type", "")
     model_name = data.get("model_name", "Unnamed Model")
+    try:
+        ratio = float(data.get("ratio", 0.7))
+    except Exception as e:
+        return jsonify({"error": "Invalid ratio: " + str(e)}), 400
+
+    # Optionally receive hyperparameters
+    hyperparams = data.get("hyperparams", {})
+
+    # For demonstration, log hyperparameters.
+    print(f"Received hyperparameters for model '{model_name}': {hyperparams}")
     
     # Call OpenAI to generate a code snippet (for demonstration)
     prompt = (f"Generate Python code to create and train a {model_type} model using scikit-learn "
-              f"with a model name '{model_name}'. The training data is provided in CSV format, "
-              "with each row containing feature values and a target value in the last column. "
-              "Include splitting of data based on a train:test ratio.")
+              f"with model name '{model_name}'. The training data is provided in CSV format, with each "
+              "row containing feature values and a target value (last column) for regression or classification. "
+              "Include splitting of data based on a train:test ratio if needed. "
+              f"Use the following hyperparameters: {hyperparams}.")
     try:
         openai_response = openai.Completion.create(
             engine="text-davinci-003",
@@ -35,55 +52,63 @@ def run_model():
     except Exception as e:
         generated_code = f"Error calling OpenAI API: {str(e)}"
     
-    if model_type == "linearRegression":
-        train_csv = data.get("train_csv_data")
-        predict_csv = data.get("predict_csv_data")
-        try:
-            ratio = float(data.get("ratio", 0.7))
-        except Exception as e:
-            return jsonify({"error": "Invalid ratio: " + str(e)}), 400
-        
-        if not train_csv:
-            return jsonify({"error": "Missing train_csv_data in the payload."}), 400
-        if not predict_csv:
-            return jsonify({"error": "Missing predict_csv_data in the payload."}), 400
+    # Get CSV data for training and prediction
+    train_csv = data.get("train_csv_data")
+    predict_csv = data.get("predict_csv_data")
+    if not train_csv:
+        return jsonify({"error": "Missing train_csv_data in the payload."}), 400
+    if not predict_csv:
+        return jsonify({"error": "Missing predict_csv_data in the payload."}), 400
 
-        try:
-            # Parse training CSV data
-            train_rows = train_csv.strip().splitlines()
-            train_list = [list(map(float, row.split(','))) for row in train_rows if row.strip() != '']
-            train_array = np.array(train_list)
-        except Exception as e:
-            return jsonify({"error": "Error parsing train_csv_data: " + str(e)}), 400
+    try:
+        # Parse training CSV data: rows separated by newline, values separated by comma.
+        train_rows = train_csv.strip().splitlines()
+        train_list = [list(map(float, row.split(','))) for row in train_rows if row.strip() != '']
+        train_array = np.array(train_list)
+    except Exception as e:
+        return jsonify({"error": "Error parsing train_csv_data: " + str(e)}), 400
 
-        try:
-            # Parse prediction CSV data
-            predict_rows = predict_csv.strip().splitlines()
-            predict_list = [list(map(float, row.split(','))) for row in predict_rows if row.strip() != '']
-            X_predict = np.array(predict_list)
-        except Exception as e:
-            return jsonify({"error": "Error parsing predict_csv_data: " + str(e)}), 400
+    try:
+        # Parse prediction CSV data similarly.
+        predict_rows = predict_csv.strip().splitlines()
+        predict_list = [list(map(float, row.split(','))) for row in predict_rows if row.strip() != '']
+        X_predict = np.array(predict_list)
+    except Exception as e:
+        return jsonify({"error": "Error parsing predict_csv_data: " + str(e)}), 400
 
-        try:
-            # Assume training data rows contain features and target (last column)
+    predictions = None
+    try:
+        # For regression models, assume last column in training data is target.
+        if model_type in ["linearRegression", "polynomialRegression", "sgdRegression"]:
             X_train = train_array[:, :-1]
             y_train = train_array[:, -1]
-        except Exception as e:
-            return jsonify({"error": "Error processing train data: " + str(e)}), 400
-
-        try:
-            model = LinearRegression()
+            if model_type == "linearRegression":
+                model = LinearRegression()
+            elif model_type == "polynomialRegression":
+                model = make_pipeline(PolynomialFeatures(degree=2), LinearRegression())
+            elif model_type == "sgdRegression":
+                model = SGDRegressor(max_iter=1000, tol=1e-3)
             model.fit(X_train, y_train)
             predictions = model.predict(X_predict).tolist()
-        except Exception as e:
-            return jsonify({"error": "Error training model or making predictions: " + str(e)}), 500
-        
-        return jsonify({
-            "generated_code": generated_code,
-            "predictions": predictions
-        })
-    else:
-        return jsonify({"error": "Model type not supported."}), 400
+        # For classification models, assume last column in training data is the class label.
+        elif model_type in ["logisticRegression", "randomForest"]:
+            X_train = train_array[:, :-1]
+            y_train = train_array[:, -1].astype(int)
+            if model_type == "logisticRegression":
+                model = LogisticRegression(max_iter=1000)
+            elif model_type == "randomForest":
+                model = RandomForestClassifier()
+            model.fit(X_train, y_train)
+            predictions = model.predict(X_predict).tolist()
+        else:
+            return jsonify({"error": "Model type not supported."}), 400
+    except Exception as e:
+        return jsonify({"error": "Error training model or making predictions: " + str(e)}), 500
+    
+    return jsonify({
+        "generated_code": generated_code,
+        "predictions": predictions
+    })
 
 if __name__ == '__main__':
     app.run(debug=True)

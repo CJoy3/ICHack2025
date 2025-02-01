@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>AI Model Builder – Scratch Interface (Linear Regression)</title>
+  <title>AI Model Builder – Scratch Interface</title>
   <style>
     /* Reset and basic styles */
     body {
@@ -44,7 +44,15 @@
       overflow-y: auto;
       padding: 10px;
     }
-    .tab-content .block {
+    /* Section headings for models */
+    .section-heading {
+      font-weight: bold;
+      margin-top: 10px;
+      margin-bottom: 5px;
+      text-decoration: underline;
+    }
+    /* Block style for draggable blocks in the sidebar */
+    .block {
       padding: 10px;
       margin: 5px 0;
       background-color: #fff;
@@ -65,27 +73,27 @@
       margin: 0;
       cursor: move;
     }
-    /* Linear Regression block UI */
-    .lr-block {
+    /* Generic Model Block UI */
+    .model-block {
       width: 300px;
       padding: 10px;
       background-color: #c8e6c9;
       border: 2px solid #388e3c;
       border-radius: 5px;
     }
-    .lr-block h4 {
+    .model-block h4 {
       margin-top: 0;
     }
-    .lr-block .input-group {
+    .model-block .input-group {
       margin: 5px 0;
     }
-    .lr-block input.model-name {
+    .model-block input.model-name {
       width: 100%;
       padding: 5px;
       box-sizing: border-box;
       margin-bottom: 5px;
     }
-    .lr-block .drop-area {
+    .model-block .drop-area {
       border: 2px dashed #aaa;
       padding: 10px;
       text-align: center;
@@ -94,29 +102,51 @@
       background-color: #fafafa;
       position: relative;
     }
-    .lr-block .drop-area.hover {
+    .model-block .drop-area.hover {
       background-color: #e0f7fa;
     }
-    .lr-block .ratio-control {
+    .model-block .ratio-control {
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 5px;
     }
-    .lr-block .ratio-control button {
+    .model-block .ratio-control button {
       padding: 5px 10px;
       margin: 0 5px;
       cursor: pointer;
     }
-    .lr-block .ratio-control span {
+    .model-block .ratio-control span {
       font-weight: bold;
       min-width: 30px;
       text-align: center;
     }
-    .lr-block .ratio-label {
+    .model-block .ratio-label {
       text-align: center;
       font-size: 14px;
       margin-bottom: 3px;
+    }
+    /* Hyperparameter drop area inside model block */
+    .model-block .hyperparam-area {
+      border: 2px dashed #777;
+      padding: 5px;
+      text-align: center;
+      min-height: 40px;
+      margin-bottom: 5px;
+      background-color: #f0f0f0;
+    }
+    /* Hyperparameter block UI attached inside model block */
+    .hyperparam-block {
+      border: 1px solid #444;
+      background-color: #ddd;
+      padding: 3px;
+      margin: 3px;
+      display: inline-block;
+      border-radius: 3px;
+    }
+    .hyperparam-block input {
+      width: 50px;
+      margin-left: 5px;
     }
     /* Menu for data drop options */
     .drop-menu {
@@ -194,39 +224,98 @@
      * Sidebar Tabs and Blocks Setup
      ************************************/
     const tabContent = document.getElementById('tabContent');
-    // Define blocks for each tab
-    const blocksData = {
-      models: [
-        { label: "Linear Regression Model", type: "linearRegression" }
-      ],
-      data: [
-        { label: "Data Block", type: "dataBlock" }
-      ],
-      other: [
-        // Currently empty
-      ]
-    };
 
-    // Function to render blocks for a given tab
+    // Define blocks for each tab.
+    // For the Models tab we define two sub–sections.
+    const regressionModels = [
+      { label: "Linear Regression Model", type: "linearRegression" },
+      { label: "Polynomial Regression Model", type: "polynomialRegression" },
+      { label: "Stochastic Gradient Descent Regression", type: "sgdRegression" }
+    ];
+    const classificationModels = [
+      { label: "Logistic Regression Model", type: "logisticRegression" },
+      { label: "Random Forest Classifier", type: "randomForest" }
+    ];
+    const dataBlocks = [
+      { label: "Data Block", type: "dataBlock" }
+    ];
+    // Define hyperparameter blocks for the Other tab.
+    const hyperparamBlocks = [
+      { label: "Batch Size", type: "batchSize", default: 32 },
+      { label: "Learning Rate", type: "learningRate", default: 0.001 },
+      { label: "Epochs", type: "epochs", default: 10 }
+    ];
+    // For Other tab, we use hyperparameter blocks.
     function renderTab(tab) {
       tabContent.innerHTML = "";
-      (blocksData[tab] || []).forEach(item => {
-        const block = document.createElement('div');
-        block.classList.add('block');
-        block.setAttribute('draggable', 'true');
-        block.setAttribute('data-type', item.type);
-        block.textContent = item.label;
-        tabContent.appendChild(block);
-        // Add dragstart event
-        block.addEventListener('dragstart', function(e) {
-          e.dataTransfer.setData('text/plain', item.type);
-          e.dataTransfer.setData('text/html', block.outerHTML);
+      if (tab === "models") {
+        // Render Regression Models section
+        const regHeading = document.createElement('div');
+        regHeading.className = "section-heading";
+        regHeading.textContent = "Regression Models";
+        tabContent.appendChild(regHeading);
+        regressionModels.forEach(item => {
+          const block = document.createElement('div');
+          block.classList.add('block');
+          block.setAttribute('draggable', 'true');
+          block.setAttribute('data-type', item.type);
+          block.textContent = item.label;
+          tabContent.appendChild(block);
+          block.addEventListener('dragstart', function(e) {
+            e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html', block.outerHTML);
+          });
         });
-      });
+        // Render Classification Models section
+        const classHeading = document.createElement('div');
+        classHeading.className = "section-heading";
+        classHeading.textContent = "Classification Models";
+        tabContent.appendChild(classHeading);
+        classificationModels.forEach(item => {
+          const block = document.createElement('div');
+          block.classList.add('block');
+          block.setAttribute('draggable', 'true');
+          block.setAttribute('data-type', item.type);
+          block.textContent = item.label;
+          tabContent.appendChild(block);
+          block.addEventListener('dragstart', function(e) {
+            e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html', block.outerHTML);
+          });
+        });
+      } else if (tab === "data") {
+        dataBlocks.forEach(item => {
+          const block = document.createElement('div');
+          block.classList.add('block');
+          block.setAttribute('draggable', 'true');
+          block.setAttribute('data-type', item.type);
+          block.textContent = item.label;
+          tabContent.appendChild(block);
+          block.addEventListener('dragstart', function(e) {
+            e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html', block.outerHTML);
+          });
+        });
+      } else if (tab === "other") {
+        hyperparamBlocks.forEach(item => {
+          const block = document.createElement('div');
+          block.classList.add('block');
+          block.setAttribute('draggable', 'true');
+          block.setAttribute('data-type', item.type);
+          block.setAttribute('data-default', item.default);
+          block.textContent = item.label;
+          tabContent.appendChild(block);
+          block.addEventListener('dragstart', function(e) {
+            e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html', block.outerHTML);
+            // Also transfer the default value and label (as JSON)
+            e.dataTransfer.setData('hyperparam', JSON.stringify({label: item.label, default: item.default}));
+          });
+        });
+      }
     }
     // Set initial tab to "models"
     renderTab("models");
-
     // Handle tab header clicks
     document.querySelectorAll('.tab-header div').forEach(tabElem => {
       tabElem.addEventListener('click', function() {
@@ -236,7 +325,7 @@
     });
 
     /************************************
-     * Workspace Drag & Drop for Creating Blocks
+     * Workspace Drag & Drop for Creating Model Blocks
      ************************************/
     const workspace = document.getElementById('workspace');
     workspace.addEventListener('dragover', function(e) {
@@ -244,16 +333,27 @@
     });
     workspace.addEventListener('drop', function(e) {
       e.preventDefault();
-      // Only create a new block if dropped directly on the workspace (not on a nested drop area)
+      // Only create a new model block if dropped directly on the workspace
       if (e.target === workspace) {
         const type = e.dataTransfer.getData('text/plain');
-        if (type === "linearRegression") {
-          // Create a richer linear regression block
-          const lrBlock = document.createElement('div');
-          lrBlock.classList.add('draggable', 'lr-block');
-          lrBlock.setAttribute('data-origin', 'workspace');
-          lrBlock.innerHTML = `
-            <h4>Linear Regression</h4>
+        // Supported model types
+        const supportedModels = ["linearRegression", "polynomialRegression", "sgdRegression", "logisticRegression", "randomForest"];
+        if (supportedModels.includes(type)) {
+          // Map type to a friendly label.
+          const modelLabelMap = {
+            linearRegression: "Linear Regression",
+            polynomialRegression: "Polynomial Regression",
+            sgdRegression: "Stochastic Gradient Descent Regression",
+            logisticRegression: "Logistic Regression",
+            randomForest: "Random Forest Classifier"
+          };
+          // Create a generic model block with an added hyperparameter area.
+          const modelBlock = document.createElement('div');
+          modelBlock.classList.add('draggable', 'model-block');
+          modelBlock.setAttribute('data-origin', 'workspace');
+          modelBlock.setAttribute('data-model-type', type);
+          modelBlock.innerHTML = `
+            <h4>${modelLabelMap[type]}</h4>
             <div class="input-group">
               <input type="text" class="model-name" placeholder="Model Name">
             </div>
@@ -275,14 +375,19 @@
                 Drop Predict Data Here
               </div>
             </div>
+            <div class="input-group">
+              <div class="hyperparam-area" data-purpose="hyperparam">
+                Drop Hyperparameter Block(s) Here (Optional)
+              </div>
+            </div>
           `;
           // Position the block centered at the drop location
           const wsRect = workspace.getBoundingClientRect();
-          lrBlock.style.left = (e.clientX - wsRect.left - 150) + 'px'; // 300px width/2
-          lrBlock.style.top  = (e.clientY - wsRect.top - 50) + 'px';
-          workspace.appendChild(lrBlock);
-          makeDraggable(lrBlock);
-          addLRBlockHandlers(lrBlock);
+          modelBlock.style.left = (e.clientX - wsRect.left - 150) + 'px'; // half width of 300px
+          modelBlock.style.top  = (e.clientY - wsRect.top - 50) + 'px';
+          workspace.appendChild(modelBlock);
+          makeDraggable(modelBlock);
+          addModelBlockHandlers(modelBlock);
         }
       }
     });
@@ -329,17 +434,16 @@
           isDragging = false;
           element.style.cursor = 'move';
           element.style.zIndex = '';
-          // If dropped over the sidebar, delete the block.
           checkForDeletion(element);
         }
       });
     }
 
     /*****************************************
-     * Data Drop Handling with Inline Menu
+     * Data Drop Handling with Inline Menu (for CSV data)
      *****************************************/
     function showDropMenu(dropElem) {
-      // Create a menu overlay with two buttons: Paste and Upload.
+      // Create an inline menu with two buttons: Paste and Upload.
       const menu = document.createElement('div');
       menu.classList.add('drop-menu');
       menu.innerHTML = `
@@ -347,17 +451,15 @@
         <button class="upload-btn">Upload</button>
       `;
       dropElem.appendChild(menu);
-
-      // Paste button handler
+      // Paste button handler – FIXED: set innerHTML instead of textContent so that the drop area is updated correctly.
       menu.querySelector('.paste-btn').addEventListener('click', () => {
         const csv = window.prompt("Paste CSV data here (rows separated by newlines, values separated by commas):");
         if (csv && csv.trim().length > 0) {
           dropElem.setAttribute('data-csv', csv);
-          dropElem.textContent = "Data Loaded";
+          dropElem.innerHTML = "Data Loaded";
         }
         menu.remove();
       });
-
       // Upload button handler
       menu.querySelector('.upload-btn').addEventListener('click', () => {
         const fileInput = document.createElement('input');
@@ -371,7 +473,7 @@
             reader.onload = function(e) {
               const csv = e.target.result;
               dropElem.setAttribute('data-csv', csv);
-              dropElem.textContent = "Data Loaded";
+              dropElem.innerHTML = "Data Loaded";
             };
             reader.readAsText(file);
           }
@@ -384,13 +486,27 @@
     }
 
     /*****************************************
-     * Add Event Handlers to Linear Regression Block
+     * Hyperparameter Drop Handling
      *****************************************/
-    function addLRBlockHandlers(lrBlock) {
+    function attachHyperParamBlock(hyperparamArea, hyperparamData) {
+      // Create a small UI element representing the hyperparameter.
+      const hpDiv = document.createElement('div');
+      hpDiv.classList.add('hyperparam-block');
+      // Display the parameter name and an input box with the default value.
+      hpDiv.innerHTML = `${hyperparamData.label}: <input type="number" value="${hyperparamData.default}" step="any">`;
+      // Mark the element with the hyperparam type.
+      hpDiv.setAttribute('data-hp-type', hyperparamData.type);
+      hyperparamArea.appendChild(hpDiv);
+    }
+
+    /*****************************************
+     * Add Event Handlers to Model Block
+     *****************************************/
+    function addModelBlockHandlers(modelBlock) {
       // Ratio control buttons
-      const decBtn = lrBlock.querySelector('.decrement');
-      const incBtn = lrBlock.querySelector('.increment');
-      const ratioSpan = lrBlock.querySelector('.ratio-value');
+      const decBtn = modelBlock.querySelector('.decrement');
+      const incBtn = modelBlock.querySelector('.increment');
+      const ratioSpan = modelBlock.querySelector('.ratio-value');
       decBtn.addEventListener('click', function(e) {
         let value = parseFloat(ratioSpan.textContent);
         value = Math.max(0.1, (value - 0.1).toFixed(1));
@@ -401,8 +517,8 @@
         value = Math.min(0.9, (value + 0.1).toFixed(1));
         ratioSpan.textContent = value;
       });
-      // For each drop area (Train and Predict)
-      lrBlock.querySelectorAll('.drop-area').forEach(dropElem => {
+      // For each drop area (Train and Predict data)
+      modelBlock.querySelectorAll('.drop-area').forEach(dropElem => {
         dropElem.addEventListener('dragover', function(e) {
           e.preventDefault();
           dropElem.classList.add('hover');
@@ -413,13 +529,33 @@
         dropElem.addEventListener('drop', function(e) {
           e.preventDefault();
           dropElem.classList.remove('hover');
-          // Check that the dropped block is a data block.
           const droppedType = e.dataTransfer.getData('text/plain');
           if (droppedType === "dataBlock") {
-            // Show our inline menu for paste or upload.
             showDropMenu(dropElem);
           }
         });
+      });
+      // For the hyperparameter area – allow dropping hyperparameter blocks.
+      const hyperparamArea = modelBlock.querySelector('.hyperparam-area');
+      hyperparamArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        hyperparamArea.classList.add('hover');
+      });
+      hyperparamArea.addEventListener('dragleave', function(e) {
+        hyperparamArea.classList.remove('hover');
+      });
+      hyperparamArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        hyperparamArea.classList.remove('hover');
+        const droppedType = e.dataTransfer.getData('text/plain');
+        // Retrieve extra hyperparameter data (label and default value)
+        let hpDataStr = e.dataTransfer.getData('hyperparam');
+        if (hpDataStr) {
+          const hpData = JSON.parse(hpDataStr);
+          // Also include the type in the object
+          hpData.type = droppedType;
+          attachHyperParamBlock(hyperparamArea, hpData);
+        }
       });
     }
 
@@ -427,19 +563,20 @@
      * RUN MODEL BUTTON: Gather parameters and send to backend
      *****************************************/
     document.getElementById('runBtn').addEventListener('click', function() {
-      // Look for the linear regression block in the workspace.
-      const lrBlock = workspace.querySelector('.lr-block');
-      if (!lrBlock) {
-        alert("Please drag a Linear Regression block into the workspace.");
+      // Look for the model block in the workspace.
+      const modelBlock = workspace.querySelector('.model-block');
+      if (!modelBlock) {
+        alert("Please drag a Model block into the workspace.");
         return;
       }
-      // Get model name
-      const modelName = lrBlock.querySelector('.model-name').value || "My Linear Regression Model";
-      // Get train:test ratio
-      const ratio = parseFloat(lrBlock.querySelector('.ratio-value').textContent);
-      // Get CSV data from both drop areas.
-      const trainCsv = lrBlock.querySelector('.drop-area[data-purpose="train"]').getAttribute('data-csv');
-      const predictCsv = lrBlock.querySelector('.drop-area[data-purpose="predict"]').getAttribute('data-csv');
+      // Get model type and name
+      const modelType = modelBlock.getAttribute('data-model-type');
+      const modelName = modelBlock.querySelector('.model-name').value || "My Model";
+      // Get ratio
+      const ratio = parseFloat(modelBlock.querySelector('.ratio-value').textContent);
+      // Get CSV data from drop areas.
+      const trainCsv = modelBlock.querySelector('.drop-area[data-purpose="train"]').getAttribute('data-csv');
+      const predictCsv = modelBlock.querySelector('.drop-area[data-purpose="predict"]').getAttribute('data-csv');
       if (!trainCsv) {
         alert("Please drop a Data Block onto the Train Data placeholder and provide CSV data.");
         return;
@@ -448,13 +585,23 @@
         alert("Please drop a Data Block onto the Predict Data placeholder and provide CSV data.");
         return;
       }
+      // Gather hyperparameter settings if any.
+      const hyperparamArea = modelBlock.querySelector('.hyperparam-area');
+      const hyperparamElements = hyperparamArea.querySelectorAll('.hyperparam-block');
+      const hyperparams = {};
+      hyperparamElements.forEach(elem => {
+        const key = elem.getAttribute('data-hp-type');
+        const value = parseFloat(elem.querySelector('input').value);
+        hyperparams[key] = value;
+      });
       // Prepare payload
       const payload = {
-        model_type: "linearRegression",
+        model_type: modelType,
         model_name: modelName,
         ratio: ratio,
         train_csv_data: trainCsv,
-        predict_csv_data: predictCsv
+        predict_csv_data: predictCsv,
+        hyperparams: hyperparams
       };
       fetch('/run-model', {
         method: 'POST',
@@ -469,8 +616,8 @@
           // Print predictions at the bottom in the predictionOutput div
           document.getElementById('predictionOutput').textContent = "Predictions: " + data.predictions.join(", ");
           // Optionally update the predict drop area with loaded data + predictions
-          const predictDrop = lrBlock.querySelector('.drop-area[data-purpose="predict"]');
-          predictDrop.textContent = "Data Loaded & Predictions: " + data.predictions.join(", ");
+          const predictDrop = modelBlock.querySelector('.drop-area[data-purpose="predict"]');
+          predictDrop.innerHTML = "Data Loaded & Predictions: " + data.predictions.join(", ");
           console.log("Generated Code:\n" + data.generated_code);
         }
       })

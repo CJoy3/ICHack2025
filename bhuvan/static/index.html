@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Model Builder – Scratch Interface (Linear Regression)</title>
+  <style>
+    /* Reset and basic styles */
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      overflow: hidden;
+    }
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+    /* Left sidebar for blocks */
+    .sidebar {
+      width: 250px;
+      background-color: #f4f4f4;
+      border-right: 1px solid #ccc;
+      padding: 10px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    .sidebar h3 {
+      margin-top: 0;
+    }
+    /* Block style for blocks in the sidebar */
+    .block {
+      padding: 10px;
+      margin: 5px 0;
+      background-color: #ffeb3b;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      cursor: grab;
+      user-select: none;
+    }
+    /* Workspace area */
+    .workspace {
+      flex: 1;
+      position: relative;
+      background-color: #fff;
+    }
+    /* Blocks placed in the workspace are absolutely positioned */
+    .workspace .draggable {
+      position: absolute;
+      margin: 0;
+      cursor: move;
+    }
+    /* Linear regression block UI */
+    .lr-block {
+      width: 300px;
+      padding: 10px;
+      background-color: #c8e6c9;
+      border: 2px solid #388e3c;
+      border-radius: 5px;
+    }
+    .lr-block h4 {
+      margin-top: 0;
+    }
+    .lr-block .input-group {
+      margin: 5px 0;
+    }
+    .lr-block input.model-name {
+      width: 100%;
+      padding: 5px;
+      box-sizing: border-box;
+      margin-bottom: 5px;
+    }
+    .lr-block .data-drop,
+    .lr-block .output-drop {
+      border: 2px dashed #aaa;
+      padding: 10px;
+      text-align: center;
+      min-height: 40px;
+      margin-bottom: 5px;
+      background-color: #fafafa;
+    }
+    .lr-block .data-drop.hover {
+      background-color: #e0f7fa;
+    }
+    .lr-block .ratio-control {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+    }
+    .lr-block .ratio-control button {
+      padding: 5px 10px;
+      margin: 0 5px;
+      cursor: pointer;
+    }
+    .lr-block .ratio-control span {
+      font-weight: bold;
+      min-width: 30px;
+      text-align: center;
+    }
+    /* Run button and prediction output */
+    .run-container {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+    }
+    .run-btn {
+      padding: 10px 15px;
+      background-color: #4CAF50;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-right: 10px;
+    }
+    .run-btn:hover {
+      background-color: #45a049;
+    }
+    #predictionOutput {
+      font-size: 16px;
+      font-weight: bold;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Sidebar with draggable blocks -->
+    <div class="sidebar" id="sidebar">
+      <h3>Blocks</h3>
+      <!-- Linear Regression block – when dragged into the workspace, it will transform -->
+      <div class="block" draggable="true" data-type="linearRegression">
+        Linear Regression Model
+      </div>
+      <!-- Data blocks -->
+      <div class="block" draggable="true" data-type="trainData">
+        Train Data
+      </div>
+      <div class="block" draggable="true" data-type="predictData">
+        Predict Data
+      </div>
+    </div>
+
+    <!-- Workspace -->
+    <div class="workspace" id="workspace">
+      <!-- Run container -->
+      <div class="run-container">
+        <button class="run-btn" id="runBtn">Run Model</button>
+        <div id="predictionOutput"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Elements for sidebar and workspace
+    const sidebar = document.getElementById('sidebar');
+    const workspace = document.getElementById('workspace');
+
+    /************************************
+     * DRAG FROM SIDEBAR (Source Blocks)
+     ************************************/
+    document.querySelectorAll('.sidebar .block').forEach(block => {
+      block.addEventListener('dragstart', function(e) {
+        // Transfer the block type and HTML
+        e.dataTransfer.setData('text/plain', block.dataset.type);
+        e.dataTransfer.setData('text/html', block.outerHTML);
+      });
+    });
+
+    /************************************
+     * DROP INTO WORKSPACE (Creating Blocks)
+     ************************************/
+    workspace.addEventListener('dragover', function(e) {
+      e.preventDefault();
+    });
+
+    workspace.addEventListener('drop', function(e) {
+      e.preventDefault();
+      // Determine if the drop is on the workspace (not on a nested drop area)
+      if (e.target === workspace) {
+        const type = e.dataTransfer.getData('text/plain');
+        if (type === "linearRegression") {
+          // Instead of using the simple sidebar HTML, create a richer linear regression block
+          const lrBlock = document.createElement('div');
+          lrBlock.classList.add('draggable', 'lr-block');
+          lrBlock.setAttribute('data-origin', 'workspace');
+          // Create inner HTML for the lr-block:
+          lrBlock.innerHTML = `
+            <h4>Linear Regression</h4>
+            <div class="input-group">
+              <input type="text" class="model-name" placeholder="Model Name">
+            </div>
+            <div class="input-group">
+              <div class="data-drop" data-drop-type="trainData">Drop Train Data Here</div>
+            </div>
+            <div class="input-group ratio-control">
+              <button class="decrement">–</button>
+              <span class="ratio-value">0.7</span>
+              <button class="increment">+</button>
+            </div>
+            <div class="input-group">
+              <div class="output-drop">Output Data Placeholder</div>
+            </div>
+          `;
+          // Position the block centered at the drop location (relative to workspace)
+          const wsRect = workspace.getBoundingClientRect();
+          lrBlock.style.left = (e.clientX - wsRect.left - 150) + 'px'; // half width (300/2)
+          lrBlock.style.top  = (e.clientY - wsRect.top - 50) + 'px';
+          workspace.appendChild(lrBlock);
+          makeDraggable(lrBlock);
+          addLRBlockHandlers(lrBlock);
+        }
+        // You could add additional logic for dropping data blocks directly onto workspace.
+      }
+    });
+
+    /*****************************************
+     * DELETE BLOCKS IF DRAGGED BACK TO SIDEBAR
+     *****************************************/
+    // When releasing the mouse after dragging a workspace block,
+    // if its bounding rectangle intersects with the sidebar, remove it.
+    function checkForDeletion(element) {
+      const elemRect = element.getBoundingClientRect();
+      const sidebarRect = sidebar.getBoundingClientRect();
+      if (elemRect.right > sidebarRect.left &&
+          elemRect.left < sidebarRect.right &&
+          elemRect.bottom > sidebarRect.top &&
+          elemRect.top < sidebarRect.bottom) {
+        element.remove();
+      }
+    }
+
+    /*****************************************
+     * MAKE WORKSPACE BLOCKS DRAGGABLE (and support deletion)
+     *****************************************/
+    function makeDraggable(element) {
+      let isDragging = false, offsetX, offsetY;
+
+      element.addEventListener('mousedown', function(e) {
+        isDragging = true;
+        const rect = element.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        element.style.cursor = 'grabbing';
+        element.style.zIndex = 1000;
+      });
+
+      document.addEventListener('mousemove', function(e) {
+        if (isDragging) {
+          const wsRect = workspace.getBoundingClientRect();
+          let newLeft = e.clientX - wsRect.left - offsetX;
+          let newTop  = e.clientY - wsRect.top - offsetY;
+          element.style.left = newLeft + 'px';
+          element.style.top  = newTop + 'px';
+        }
+      });
+
+      document.addEventListener('mouseup', function(e) {
+        if (isDragging) {
+          isDragging = false;
+          element.style.cursor = 'move';
+          element.style.zIndex = '';
+          // Check if dropped over the sidebar: if so, delete the block.
+          checkForDeletion(element);
+        }
+      });
+    }
+
+    /*****************************************
+     * Add Event Handlers to Linear Regression Block
+     *****************************************/
+    function addLRBlockHandlers(lrBlock) {
+      // Ratio control buttons
+      const decBtn = lrBlock.querySelector('.decrement');
+      const incBtn = lrBlock.querySelector('.increment');
+      const ratioSpan = lrBlock.querySelector('.ratio-value');
+
+      decBtn.addEventListener('click', function(e) {
+        let value = parseFloat(ratioSpan.textContent);
+        value = Math.max(0.1, (value - 0.1).toFixed(1));
+        ratioSpan.textContent = value;
+      });
+      incBtn.addEventListener('click', function(e) {
+        let value = parseFloat(ratioSpan.textContent);
+        value = Math.min(0.9, (value + 0.1).toFixed(1));
+        ratioSpan.textContent = value;
+      });
+
+      // Data-drop area for train data
+      const dataDrop = lrBlock.querySelector('.data-drop');
+      dataDrop.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        dataDrop.classList.add('hover');
+      });
+      dataDrop.addEventListener('dragleave', function(e) {
+        dataDrop.classList.remove('hover');
+      });
+      dataDrop.addEventListener('drop', function(e) {
+        e.preventDefault();
+        dataDrop.classList.remove('hover');
+        // Get the type of the dropped block.
+        const type = e.dataTransfer.getData('text/plain');
+        if (type === "trainData") {
+          // Prompt the user to upload or paste data.
+          // For simplicity we use prompt to paste CSV data.
+          const csv = window.prompt("Paste CSV data here (rows separated by newlines, values separated by commas):");
+          if (csv && csv.trim().length > 0) {
+            // Store the CSV data as a custom property and update the placeholder text.
+            dataDrop.setAttribute('data-csv', csv);
+            dataDrop.textContent = "Data Loaded";
+          }
+        }
+      });
+    }
+
+    /*****************************************
+     * RUN MODEL BUTTON: Gather parameters and send to backend
+     *****************************************/
+    document.getElementById('runBtn').addEventListener('click', function() {
+      // Look for the linear regression block in the workspace.
+      const lrBlock = workspace.querySelector('.lr-block');
+      if (!lrBlock) {
+        alert("Please drag a Linear Regression block into the workspace.");
+        return;
+      }
+      // Get model name (if any)
+      const modelName = lrBlock.querySelector('.model-name').value || "My Linear Regression Model";
+      // Get train:test ratio from the ratio control.
+      const ratio = parseFloat(lrBlock.querySelector('.ratio-value').textContent);
+      // Get CSV data from the data-drop area.
+      const csvData = lrBlock.querySelector('.data-drop').getAttribute('data-csv');
+      if (!csvData) {
+        alert("Please drop a Train Data block onto the Train Data placeholder and provide CSV data.");
+        return;
+      }
+      
+      // Prepare payload
+      const payload = {
+        model_type: "linearRegression",
+        model_name: modelName,
+        ratio: ratio,
+        csv_data: csvData
+      };
+
+      fetch('/run-model', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.error) {
+          alert("Error: " + data.error);
+        } else {
+          // Update the output placeholder inside the lr-block
+          const outputDrop = lrBlock.querySelector('.output-drop');
+          outputDrop.textContent = "Predictions: " + data.predictions.join(", ");
+          // Also update the prediction output div next to the run button.
+          document.getElementById('predictionOutput').textContent = "Predictions: " + data.predictions.join(", ");
+          // Optionally, log or display the generated code snippet.
+          console.log("Generated Code:\n" + data.generated_code);
+        }
+      })
+      .catch(err => {
+        console.error("Error: ", err);
+      });
+    });
+  </script>
+</body>
+</html>

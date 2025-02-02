@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <title>AI Model Builder – Scratch Interface</title>
-
   <link href="static/dark.css" rel = "stylesheet" type = "text/css" id = "theme-style" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
 </head>
 <body>
   <div class="container">
@@ -20,9 +18,25 @@
       <div class="tab-content" id="tabContent">
         <!-- Content loaded based on active tab -->
       </div>
+      <i class="fa-solid fa-trash" onclick="home_func()" id="trash"></i>
     </div>
     <!-- Workspace -->
     <div class="workspace" id="workspace">
+      <div>
+        <nav class="navbar">
+          <div class="navbar_container">
+            <a href="127.0.0.1:5000" id="navbar_logo">Scratch AI</a>
+            <ul class="navbar_menu">
+              <li class="navbar_item">
+                <a href="static/login.html" class="navbar_link">Login</a>
+              </li>
+              <li class="navbar_item">
+                <a href="static/signup.html" class="navbar_link">Signup</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
       <i class="fa-solid fa-circle-half-stroke" onclick="handleClick()" id="lightdark"></i>
       <!-- SVG overlay for connections -->
       <svg id="svgOverlay"></svg>
@@ -87,6 +101,10 @@
         conn.to = getCenterCoords(conn.toEl);
       });
       drawConnections();
+    }
+
+    function home_func(){
+      window.location.href="http://127.0.0.1:5000"
     }
 
     // Remove any connection associated with a given block.
@@ -204,7 +222,7 @@
     function renderTab(tab) {
       tabContent.innerHTML = "";
       if (tab === "models") {
-        // Render Regression Models section.
+        // Regression Models section.
         const regHeading = document.createElement('div');
         regHeading.className = "section-heading";
         regHeading.textContent = "Regression Models";
@@ -220,9 +238,9 @@
             e.dataTransfer.setData('text/plain', item.type);
           });
         });
-        // Render Classification Models section.
+        // Classification Models section.
         const classHeading = document.createElement('div');
-        classHeading.className = "section-heading2";
+        classHeading.className = "section-heading";
         classHeading.textContent = "Classification Models";
         tabContent.appendChild(classHeading);
         classificationModels.forEach(item => {
@@ -234,12 +252,11 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
-
+        // Neural Networks section.
         const nnHeading = document.createElement('div');
-        nnHeading.className = "section-heading3";
+        nnHeading.className = "section-heading";
         nnHeading.textContent = "Neural Networks";
         tabContent.appendChild(nnHeading);
         nnModels.forEach(item => {
@@ -251,10 +268,8 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
-        
       } else if (tab === "data") {
         dataBlocks.forEach(item => {
           const block = document.createElement('div');
@@ -265,10 +280,8 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
-        
       } else if (tab === "other") {
         // Hyperparameter blocks.
         const hyperHeading = document.createElement('div');
@@ -285,14 +298,12 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html',block.outerHTML);
             e.dataTransfer.setData('hyperparam', JSON.stringify({label: item.label, default: item.default}));
           });
-          
         });
         // Neuron Layer blocks.
         const neuronHeading = document.createElement('div');
-        neuronHeading.className = "section-heading3";
+        neuronHeading.className = "section-heading";
         neuronHeading.textContent = "Neuron Layers";
         tabContent.appendChild(neuronHeading);
         neuronLayerBlocks.forEach(item => {
@@ -307,74 +318,19 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html',block.outerHTML);
-            e.dataTransfer.setData('neuron', JSON.stringify({label: item.label, default: item.default,min: item.min, max: item.max}));
+            e.dataTransfer.setData('neuron', JSON.stringify({label: item.label, default: item.default, min: item.min, max: item.max}));
           });
         });
       }
-      showInfoOfBlocks();
-    
     }
     renderTab("models");
-    
     document.querySelectorAll('.tab-header div').forEach(tabElem => {
       tabElem.addEventListener('click', function() {
         const tab = this.getAttribute('data-tab');
         renderTab(tab);
       });
     });
-    function showInfoOfBlocks() {
-    // Create the tooltip div only once
-        const tooltip = document.createElement("div");
-        tooltip.className = "tooltip";
-        tooltip.style.position = "absolute";
-        tooltip.style.display = "none";
-        tooltip.style.padding = "5px 10px";
-        tooltip.style.background = "black";
-        tooltip.style.color = "white";
-        tooltip.style.borderRadius = "5px";
-        tooltip.style.fontSize = "12px";
-        document.body.appendChild(tooltip);
 
-        // Define the tooltips for each type of block
-        const tooltipsInfo = {
-            "linearRegression": "A simple model for predicting a continuous value based on input features.",
-            "polynomialRegression": "A regression model that captures nonlinear relationships between variables.",
-            "sgdRegression": "An optimization-based regression technique useful for large datasets.",
-            "logisticRegression": "A classification model used to predict binary outcomes.",
-            "randomForest": "An ensemble learning method for classification and regression tasks.",
-            "Input Layer": "This is where the train data is entered for the neural network",
-            "Output Layer": "This is where the test data is entered for the neural network",
-            "dataBlock": "Represents a dataset that can be used for training and prediction.",
-            "batchSize": "Determines the number of training samples per update.",
-            "learningRate": "Controls the step size for updating model weights during training.",
-            "epochs": "Defines the number of times the model sees the entire dataset during training."
-        };
-
-        // Select all blocks after renderTab() creates them
-        document.querySelectorAll(".block").forEach(block => {
-            block.addEventListener("mouseenter", function(event) {
-                const type = event.target.getAttribute("data-type");
-                if (tooltipsInfo[type]) {
-                    tooltip.textContent = tooltipsInfo[type];
-                    tooltip.style.display = "block";
-                    tooltip.style.left = event.pageX + 10 + "px"; // Adjust for slight offset
-                    tooltip.style.top = event.pageY + 10 + "px";
-                }
-            });
-
-
-            block.addEventListener("mousemove", function(event) {
-                tooltip.style.left = event.pageX + 10 + "px";
-                tooltip.style.top = event.pageY + 10 + "px";
-            });
-
-            block.addEventListener("mouseleave", function() {
-                tooltip.style.display = "none";
-            });
-        });
-        
-}
     /************************************
      * Workspace Drag & Drop for Creating Blocks
      ************************************/
@@ -384,6 +340,7 @@
     });
     workspace.addEventListener('drop', function(e) {
       e.preventDefault();
+      // Create new blocks only if dropped directly on the workspace.
       if (e.target === workspace) {
         const type = e.dataTransfer.getData('text/plain');
         // Generic model blocks.
@@ -444,6 +401,7 @@
           nnBlock.setAttribute('data-model-type', type);
           if (type === "inputLayer") {
             nnBlock.classList.add('input-layer');
+            // Input Layer: include train drop area and hyperparameter drop area.
             nnBlock.innerHTML = `
               <h4>Input Layer</h4>
               <div class="input-group">
@@ -452,11 +410,6 @@
               <div class="input-group">
                 <div class="drop-area" data-drop-type="dataBlock" data-purpose="train">
                   Drop Train Data Here
-                </div>
-              </div>
-              <div class="input-group">
-                <div class="drop-area" data-drop-type="dataBlock" data-purpose="predict">
-                  Drop Predict Data Here
                 </div>
               </div>
               <div class="input-group ratio-control">
@@ -477,10 +430,14 @@
             `;
           } else if (type === "outputLayer") {
             nnBlock.classList.add('output-layer');
-            // --- UPDATED Output Layer Block: Empty (no name or drop placeholders) ---
+            // Output Layer: include predict drop area.
             nnBlock.innerHTML = `
               <h4>Output Layer</h4>
-              <!-- No name or drop areas -->
+              <div class="input-group">
+                <div class="drop-area" data-drop-type="dataBlock" data-purpose="predict">
+                  Drop Predict Data Here
+                </div>
+              </div>
               <!-- Connection point: end only -->
               <div class="connection-point end"></div>
             `;
@@ -509,7 +466,7 @@
               <span class="neuron-count">${neuronData.default}</span>
               <button class="increment">+</button>
             </div>
-            <!-- Two connection points: start on right, end on left -->
+            <!-- Two connection points: end on left, start on right -->
             <div class="connection-point start"></div>
             <div class="connection-point end"></div>
           `;
@@ -722,15 +679,9 @@
           const count = parseInt(nb.querySelector('.neuron-count').textContent);
           nnArchitecture.push(count);
         });
-        // Validate NN connection chain.
-        if (!validateNNChain()) {
-          alert("Invalid neural network chain: The Input Layer must be connected (through 0 or more Neuron Layers) to the Output Layer.");
-          return;
-        }
       }
       let modelBlocks = workspace.querySelectorAll('.model-block');
       if (useNeuralNetwork) {
-        // When using NN, use the input layer block as the model block.
         modelBlocks = [nnInput];
       }
       if (modelBlocks.length === 0) {
@@ -742,8 +693,8 @@
       modelBlocks.forEach(block => {
         const nameInput = block.querySelector('.model-name');
         const modelName = nameInput ? nameInput.value.trim() : "";
-        if (!modelName && !block.classList.contains('output-layer')) {
-          alert("Every model (except Output Layer) must have a unique name. Please fill in all model names.");
+        if (!modelName) {
+          alert("Every model must have a unique name. Please fill in all model names.");
           duplicate = true;
         }
         if (names.includes(modelName)) {
@@ -761,7 +712,6 @@
         let modelType = block.getAttribute('data-model-type');
         let payload = {};
         if (useNeuralNetwork) {
-          // For neural network, use input layer's datasets and output layer's predict data.
           modelType = "feedforwardNN";
           const modelName = block.querySelector('.model-name').value.trim();
           const ratio = parseFloat(block.querySelector('.ratio-value').textContent);
@@ -835,13 +785,13 @@
           } else {
             resultText = "Predictions: " + data.predictions.join(", ");
           }
-          outputArea.innerHTML += `<strong>Model: ${payload.model_name || "Neural Network"}</strong><br>${resultText}<hr>`;
+          outputArea.innerHTML += `<strong>Model: ${payload.model_name}</strong><br>${resultText}<hr>`;
         })
         .catch(err => {
-          outputArea.innerHTML += `<strong>Model: ${payload.model_name || "Neural Network"}</strong><br>Error: ${err}<hr>`;
+          outputArea.innerHTML += `<strong>Model: ${payload.model_name}</strong><br>Error: ${err}<hr>`;
         });
       });
-});
+    });
   </script>
 </body>
 </html>

@@ -12,6 +12,79 @@ overflow: hidden;
     color:white;
 }
 
+#trash{
+    position: relative;
+    color:white;
+    margin-left: 152px;
+    bottom:100px;
+    transform: scale(2);
+    cursor: pointer;
+}
+
+.navbar{
+    background: #131313 ;
+    height : 80px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 20px;
+    top: 0px;
+    z-index : 999;
+
+}
+.navbar_container{
+    display: flex;
+    justify-content: space-between;
+    height: 80px;
+    z-index: 1;
+    width: 100%;
+    max-width: 1300px;
+    margin: 20 auto;
+    padding: 0 50px;
+}
+
+#navbar_logo{
+    background-color: #13b1f4;
+    background-image: linear-gradient(to top,#b721ff 0%,#21d4fd 100%);
+    -webkit-background-clip: text;
+    -moz-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 30px;
+    display:flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.navbar_menu{
+    display:flex;
+    align-items: center;
+    list-style: none;
+    text-align: center;
+}
+
+.navbar_item{
+    height: 80px;
+    margin: 10px;
+    text-align:center;
+    align-items: center;
+}
+
+.navbar_link{
+    color:#fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    padding: 0 1rem;
+    height: 100%;
+    
+}
+
+.navbar_link:hover {
+    color: #4837ff;
+    transition: all 0.3s ease;
+  }
+
 .container {
 display: flex;
 height: 100vh;

@@ -37,9 +37,9 @@ cursor: pointer;
 font-weight: bold;
 color: #fff;
 }
-.tab-models { background-color: #21d4fd; } /* Yellow */
-.tab-data { background-color: #2179fd; }   /* Purple */
-.tab-other { background-color: #931acb; }    /* Green */
+.tab-models { background-color: #ee4250; } /* Yellow */
+.tab-data { background-color: #faa701; }   /* Purple */
+.tab-other { background-color: #0061e6; }    /* Green */
 /* Tab content area */
 .tab-content {
 flex: 1;
@@ -48,16 +48,43 @@ padding: 10px;
 }
 /* Section headings for models */
 .section-heading {
-font-weight: bold;
-margin-top: 10px;
-margin-bottom: 5px;
-text-decoration: underline;
-background-image: linear-gradient(-20deg, #b721ff 0%, #21d4fd 100%);
-background-size: 100%;
--webkit-background-clip: text;
--moz-background-clip: text;
--webkit-text-fill-color: transparent;
--moz-text-fill-color: transparent;
+    font-weight: bold;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    text-decoration: underline;
+    /*background-image: linear-gradient(-20deg, #b721ff 0%, #21d4fd 100%);*/
+    background-color: #ee4250;
+    background-size: 100%;
+    -webkit-background-clip: text;
+    -moz-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -moz-text-fill-color: transparent;
+}
+.section-heading2 {
+    font-weight: bold;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    text-decoration: underline;
+    /*background-image: linear-gradient(-20deg, #b721ff 0%, #21d4fd 100%);*/
+    background-color: #faa701;
+    background-size: 100%;
+    -webkit-background-clip: text;
+    -moz-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -moz-text-fill-color: transparent;
+}
+.section-heading3 {
+    font-weight: bold;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    text-decoration: underline;
+    /*background-image: linear-gradient(-20deg, #b721ff 0%, #21d4fd 100%);*/
+    background-color: #116be9;
+    background-size: 100%;
+    -webkit-background-clip: text;
+    -moz-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -moz-text-fill-color: transparent;
 }
 /* Block style for draggable blocks in the sidebar */
 .block {
@@ -85,8 +112,8 @@ cursor: move;
 .model-block {
 width: 300px;
 padding: 10px;
-background-color: #32bddf;
-border: 2px solid #388e3c;
+background-color: #ee4250;
+border: 2px solid #ee4250;
 border-radius: 5px;
 }
 .model-block h4 {
@@ -206,8 +233,8 @@ color: white;
 .nn-block {
 width: 300px;
 padding: 10px;
-background-color: #bbdefb;
-border: 2px solid #0d47a1;
+background-color: #034db4;
+border: 2px solid #116be9;
 border-radius: 5px;
 position: relative;
 }

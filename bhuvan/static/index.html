@@ -3,261 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <title>AI Model Builder – Scratch Interface</title>
-  <style>
-    /* Reset and basic styles */
-    body {
-      margin: 0;
-      font-family: sans-serif;
-      overflow: hidden;
-    }
-    .container {
-      display: flex;
-      height: 100vh;
-    }
-    /* Sidebar container with tabs */
-    .sidebar {
-      width: 250px;
-      background-color: #f4f4f4;
-      border-right: 1px solid #ccc;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-    }
-    /* Tab header styles */
-    .tab-header {
-      display: flex;
-    }
-    .tab-header div {
-      flex: 1;
-      text-align: center;
-      padding: 8px;
-      cursor: pointer;
-      font-weight: bold;
-      color: #fff;
-    }
-    .tab-models { background-color: #fdd835; }
-    .tab-data { background-color: #ab47bc; }
-    .tab-other { background-color: #66bb6a; }
-    /* Tab content area */
-    .tab-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
-    }
-    /* Section headings */
-    .section-heading {
-      font-weight: bold;
-      margin-top: 10px;
-      margin-bottom: 5px;
-      text-decoration: underline;
-    }
-    /* Block style for draggable blocks in the sidebar */
-    .block {
-      padding: 10px;
-      margin: 5px 0;
-      background-color: #fff;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-      cursor: grab;
-      user-select: none;
-    }
-    /* Workspace area */
-    .workspace {
-      flex: 1;
-      position: relative;
-      background-color: #fff;
-      overflow: hidden;
-    }
-    /* Draggable workspace blocks */
-    .workspace .draggable {
-      position: absolute;
-      margin: 0;
-      cursor: move;
-      border: 1px solid #888;
-      background-color: #f9f9f9;
-      padding: 5px;
-      border-radius: 5px;
-    }
-    /* Generic Model Block UI */
-    .model-block {
-      width: 300px;
-      padding: 10px;
-      background-color: #c8e6c9;
-      border: 2px solid #388e3c;
-      border-radius: 5px;
-    }
-    .model-block h4 {
-      margin-top: 0;
-    }
-    .model-block .input-group {
-      margin: 5px 0;
-    }
-    .model-block input.model-name {
-      width: 100%;
-      padding: 5px;
-      box-sizing: border-box;
-      margin-bottom: 5px;
-    }
-    .model-block .drop-area {
-      border: 2px dashed #aaa;
-      padding: 10px;
-      text-align: center;
-      min-height: 40px;
-      margin-bottom: 5px;
-      background-color: #fafafa;
-      position: relative;
-    }
-    .model-block .drop-area.hover {
-      background-color: #e0f7fa;
-    }
-    .model-block .ratio-control {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 5px;
-    }
-    .model-block .ratio-control button {
-      padding: 5px 10px;
-      margin: 0 5px;
-      cursor: pointer;
-    }
-    .model-block .ratio-control span {
-      font-weight: bold;
-      min-width: 30px;
-      text-align: center;
-    }
-    .model-block .ratio-label {
-      text-align: center;
-      font-size: 14px;
-      margin-bottom: 3px;
-    }
-    .model-block .hyperparam-area {
-      border: 2px dashed #777;
-      padding: 5px;
-      text-align: center;
-      min-height: 40px;
-      margin-bottom: 5px;
-      background-color: #f0f0f0;
-    }
-    /* Hyperparameter block UI */
-    .hyperparam-block {
-      border: 1px solid #444;
-      background-color: #ddd;
-      padding: 3px;
-      margin: 3px;
-      display: inline-block;
-      border-radius: 3px;
-    }
-    .hyperparam-block input {
-      width: 50px;
-      margin-left: 5px;
-    }
-    /* Drop menu for data drop options */
-    .drop-menu {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(255, 255, 255, 0.9);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 2;
-    }
-    .drop-menu button {
-      margin: 5px;
-      padding: 5px 10px;
-      cursor: pointer;
-    }
-    /* Run button and prediction output */
-    .run-container {
-      position: absolute;
-      bottom: 20px;
-      right: 20px;
-      display: flex;
-      align-items: center;
-      flex-direction: column;
-    }
-    .run-btn {
-      padding: 10px 15px;
-      background-color: #4CAF50;
-      color: #fff;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 16px;
-      margin-bottom: 10px;
-    }
-    .run-btn:hover {
-      background-color: #45a049;
-    }
-    #predictionOutput {
-      font-size: 16px;
-      font-weight: bold;
-      color: #333;
-      max-height: 300px;
-      overflow-y: auto;
-      width: 100%;
-      border-top: 1px solid #ccc;
-      padding-top: 10px;
-    }
-    /* Neural network block styles */
-    .nn-block {
-      width: 300px;
-      padding: 10px;
-      background-color: #bbdefb;
-      border: 2px solid #0d47a1;
-      border-radius: 5px;
-      position: relative;
-    }
-    .nn-block h4 {
-      margin-top: 0;
-    }
-    /* Connection points */
-    .connection-point {
-      width: 15px;
-      height: 15px;
-      background-color: #fff;
-      border: 2px solid #000;
-      border-radius: 50%;
-      position: absolute;
-      cursor: pointer;
-      z-index: 10;
-    }
-    /* Position connection points */
-    .input-layer .connection-point.start {
-      top: 50%;
-      right: -10px;
-      transform: translateY(-50%);
-    }
-    .output-layer .connection-point.end {
-      top: 50%;
-      left: -10px;
-      transform: translateY(-50%);
-    }
-    .neuron-layer .connection-point.start {
-      top: 30%;
-      right: -10px;
-      transform: translateY(-50%);
-    }
-    .neuron-layer .connection-point.end {
-      bottom: 30%;
-      left: -10px;
-      transform: translateY(50%);
-    }
-    /* SVG overlay for drawing connections */
-    #svgOverlay {
-      position: absolute;
-      top: 0;
-      left: 0;
-      pointer-events: none;
-      width: 100%;
-      height: 100%;
-      z-index: 5;
-    }
-  </style>
+
+  <link href="static/dark.css" rel = "stylesheet" type = "text/css" id = "theme-style" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
 </head>
 <body>
   <div class="container">
@@ -266,7 +15,7 @@
       <div class="tab-header">
         <div class="tab-models" data-tab="models">Models</div>
         <div class="tab-data" data-tab="data">Data</div>
-        <div class="tab-other" data-tab="other">Other</div>
+        <div class="tab-other" data-tab="other">Other</div> 
       </div>
       <div class="tab-content" id="tabContent">
         <!-- Content loaded based on active tab -->
@@ -274,6 +23,7 @@
     </div>
     <!-- Workspace -->
     <div class="workspace" id="workspace">
+      <i class="fa-solid fa-circle-half-stroke" onclick="handleClick()" id="lightdark"></i>
       <!-- SVG overlay for connections -->
       <svg id="svgOverlay"></svg>
       <!-- Run container -->
@@ -291,6 +41,19 @@
     let currentConnectionStart = null; // { el, pos }
     let connections = []; // Each connection: { fromEl, from, toEl, to }
     const svgOverlay = document.getElementById('svgOverlay');
+
+    function handleClick() {
+      let theme = document.getElementById("theme-style");
+
+            // Check which CSS file is active and toggle it
+      if (theme.getAttribute("href") === "static/dark.css")   {
+          theme.setAttribute("href", "static/light.css");
+      } 
+      else {
+          theme.setAttribute("href", "static/dark.css");
+      }
+    }
+
 
     // Utility: get center coordinates of an element relative to workspace
     function getCenterCoords(el) {
@@ -471,9 +234,10 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
-        // Render Neural Networks section.
+
         const nnHeading = document.createElement('div');
         nnHeading.className = "section-heading";
         nnHeading.textContent = "Neural Networks";
@@ -487,8 +251,10 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
+        
       } else if (tab === "data") {
         dataBlocks.forEach(item => {
           const block = document.createElement('div');
@@ -499,8 +265,10 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
+        
       } else if (tab === "other") {
         // Hyperparameter blocks.
         const hyperHeading = document.createElement('div');
@@ -517,8 +285,10 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html',block.outerHTML);
             e.dataTransfer.setData('hyperparam', JSON.stringify({label: item.label, default: item.default}));
           });
+          
         });
         // Neuron Layer blocks.
         const neuronHeading = document.createElement('div');
@@ -537,19 +307,74 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('neuron', JSON.stringify({label: item.label, default: item.default, min: item.min, max: item.max}));
+            e.dataTransfer.setData('text/html',block.outerHTML);
+            e.dataTransfer.setData('neuron', JSON.stringify({label: item.label, default: item.default,min: item.min, max: item.max}));
           });
         });
       }
+      showInfoOfBlocks();
+    
     }
     renderTab("models");
+    
     document.querySelectorAll('.tab-header div').forEach(tabElem => {
       tabElem.addEventListener('click', function() {
         const tab = this.getAttribute('data-tab');
         renderTab(tab);
       });
     });
+    function showInfoOfBlocks() {
+    // Create the tooltip div only once
+        const tooltip = document.createElement("div");
+        tooltip.className = "tooltip";
+        tooltip.style.position = "absolute";
+        tooltip.style.display = "none";
+        tooltip.style.padding = "5px 10px";
+        tooltip.style.background = "black";
+        tooltip.style.color = "white";
+        tooltip.style.borderRadius = "5px";
+        tooltip.style.fontSize = "12px";
+        document.body.appendChild(tooltip);
 
+        // Define the tooltips for each type of block
+        const tooltipsInfo = {
+            "linearRegression": "A simple model for predicting a continuous value based on input features.",
+            "polynomialRegression": "A regression model that captures nonlinear relationships between variables.",
+            "sgdRegression": "An optimization-based regression technique useful for large datasets.",
+            "logisticRegression": "A classification model used to predict binary outcomes.",
+            "randomForest": "An ensemble learning method for classification and regression tasks.",
+            "Input Layer": "This is where the train data is entered for the neural network",
+            "Output Layer": "This is where the test data is entered for the neural network",
+            "dataBlock": "Represents a dataset that can be used for training and prediction.",
+            "batchSize": "Determines the number of training samples per update.",
+            "learningRate": "Controls the step size for updating model weights during training.",
+            "epochs": "Defines the number of times the model sees the entire dataset during training."
+        };
+
+        // Select all blocks after renderTab() creates them
+        document.querySelectorAll(".block").forEach(block => {
+            block.addEventListener("mouseenter", function(event) {
+                const type = event.target.getAttribute("data-type");
+                if (tooltipsInfo[type]) {
+                    tooltip.textContent = tooltipsInfo[type];
+                    tooltip.style.display = "block";
+                    tooltip.style.left = event.pageX + 10 + "px"; // Adjust for slight offset
+                    tooltip.style.top = event.pageY + 10 + "px";
+                }
+            });
+
+
+            block.addEventListener("mousemove", function(event) {
+                tooltip.style.left = event.pageX + 10 + "px";
+                tooltip.style.top = event.pageY + 10 + "px";
+            });
+
+            block.addEventListener("mouseleave", function() {
+                tooltip.style.display = "none";
+            });
+        });
+        
+}
     /************************************
      * Workspace Drag & Drop for Creating Blocks
      ************************************/
@@ -1016,7 +841,7 @@
           outputArea.innerHTML += `<strong>Model: ${payload.model_name || "Neural Network"}</strong><br>Error: ${err}<hr>`;
         });
       });
-    });
+});
   </script>
 </body>
 </html>

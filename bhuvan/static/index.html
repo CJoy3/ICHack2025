@@ -35,16 +35,16 @@
       font-weight: bold;
       color: #fff;
     }
-    .tab-models { background-color: #fdd835; } /* Yellow */
-    .tab-data { background-color: #ab47bc; }   /* Purple */
-    .tab-other { background-color: #66bb6a; }    /* Green */
+    .tab-models { background-color: #fdd835; }
+    .tab-data { background-color: #ab47bc; }
+    .tab-other { background-color: #66bb6a; }
     /* Tab content area */
     .tab-content {
       flex: 1;
       overflow-y: auto;
       padding: 10px;
     }
-    /* Section headings for models */
+    /* Section headings */
     .section-heading {
       font-weight: bold;
       margin-top: 10px;
@@ -66,12 +66,17 @@
       flex: 1;
       position: relative;
       background-color: #fff;
+      overflow: hidden;
     }
     /* Draggable workspace blocks */
     .workspace .draggable {
       position: absolute;
       margin: 0;
       cursor: move;
+      border: 1px solid #888;
+      background-color: #f9f9f9;
+      padding: 5px;
+      border-radius: 5px;
     }
     /* Generic Model Block UI */
     .model-block {
@@ -126,7 +131,6 @@
       font-size: 14px;
       margin-bottom: 3px;
     }
-    /* Hyperparameter drop area inside model block */
     .model-block .hyperparam-area {
       border: 2px dashed #777;
       padding: 5px;
@@ -135,7 +139,7 @@
       margin-bottom: 5px;
       background-color: #f0f0f0;
     }
-    /* Hyperparameter block UI attached inside model block */
+    /* Hyperparameter block UI */
     .hyperparam-block {
       border: 1px solid #444;
       background-color: #ddd;
@@ -148,7 +152,7 @@
       width: 50px;
       margin-left: 5px;
     }
-    /* Menu for data drop options */
+    /* Drop menu for data drop options */
     .drop-menu {
       position: absolute;
       top: 0;
@@ -174,6 +178,7 @@
       right: 20px;
       display: flex;
       align-items: center;
+      flex-direction: column;
     }
     .run-btn {
       padding: 10px 15px;
@@ -183,7 +188,7 @@
       border-radius: 4px;
       cursor: pointer;
       font-size: 16px;
-      margin-right: 10px;
+      margin-bottom: 10px;
     }
     .run-btn:hover {
       background-color: #45a049;
@@ -192,6 +197,65 @@
       font-size: 16px;
       font-weight: bold;
       color: #333;
+      max-height: 300px;
+      overflow-y: auto;
+      width: 100%;
+      border-top: 1px solid #ccc;
+      padding-top: 10px;
+    }
+    /* Neural network block styles */
+    .nn-block {
+      width: 300px;
+      padding: 10px;
+      background-color: #bbdefb;
+      border: 2px solid #0d47a1;
+      border-radius: 5px;
+      position: relative;
+    }
+    .nn-block h4 {
+      margin-top: 0;
+    }
+    /* Connection points */
+    .connection-point {
+      width: 15px;
+      height: 15px;
+      background-color: #fff;
+      border: 2px solid #000;
+      border-radius: 50%;
+      position: absolute;
+      cursor: pointer;
+      z-index: 10;
+    }
+    /* Position connection points */
+    .input-layer .connection-point.start {
+      top: 50%;
+      right: -10px;
+      transform: translateY(-50%);
+    }
+    .output-layer .connection-point.end {
+      top: 50%;
+      left: -10px;
+      transform: translateY(-50%);
+    }
+    .neuron-layer .connection-point.start {
+      top: 30%;
+      right: -10px;
+      transform: translateY(-50%);
+    }
+    .neuron-layer .connection-point.end {
+      bottom: 30%;
+      left: -10px;
+      transform: translateY(50%);
+    }
+    /* SVG overlay for drawing connections */
+    #svgOverlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
     }
   </style>
 </head>
@@ -205,12 +269,13 @@
         <div class="tab-other" data-tab="other">Other</div>
       </div>
       <div class="tab-content" id="tabContent">
-        <!-- Content will be loaded based on active tab -->
+        <!-- Content loaded based on active tab -->
       </div>
     </div>
-
     <!-- Workspace -->
     <div class="workspace" id="workspace">
+      <!-- SVG overlay for connections -->
+      <svg id="svgOverlay"></svg>
       <!-- Run container -->
       <div class="run-container">
         <button class="run-btn" id="runBtn">Run Model</button>
@@ -221,12 +286,107 @@
 
   <script>
     /************************************
+     * Global Variables for Connection Linking
+     ************************************/
+    let currentConnectionStart = null; // { el, pos }
+    let connections = []; // Each connection: { fromEl, from, toEl, to }
+    const svgOverlay = document.getElementById('svgOverlay');
+
+    // Utility: get center coordinates of an element relative to workspace
+    function getCenterCoords(el) {
+      const rect = el.getBoundingClientRect();
+      const wsRect = workspace.getBoundingClientRect();
+      return {
+        x: rect.left - wsRect.left + rect.width / 2,
+        y: rect.top - wsRect.top + rect.height / 2
+      };
+    }
+
+    // Draw all connections in the SVG overlay.
+    function drawConnections() {
+      svgOverlay.innerHTML = "";
+      connections.forEach(conn => {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", conn.from.x);
+        line.setAttribute("y1", conn.from.y);
+        line.setAttribute("x2", conn.to.x);
+        line.setAttribute("y2", conn.to.y);
+        line.setAttribute("stroke", "black");
+        line.setAttribute("stroke-width", "2");
+        svgOverlay.appendChild(line);
+      });
+    }
+
+    // Update connections when blocks move.
+    function updateConnections() {
+      connections.forEach(conn => {
+        conn.from = getCenterCoords(conn.fromEl);
+        conn.to = getCenterCoords(conn.toEl);
+      });
+      drawConnections();
+    }
+
+    // Remove any connection associated with a given block.
+    function removeConnectionsForElement(el) {
+      connections = connections.filter(conn => {
+        return !(conn.fromEl.parentElement === el || conn.toEl.parentElement === el);
+      });
+      drawConnections();
+    }
+
+    // Handle connection point events.
+    function attachConnectionEvents(connPoint) {
+      connPoint.addEventListener('mousedown', function(e) {
+        e.stopPropagation();
+        if (connPoint.classList.contains('start')) {
+          // If already connected, delete the connection.
+          const existingIndex = connections.findIndex(conn => conn.fromEl === connPoint);
+          if (existingIndex !== -1) {
+            connections.splice(existingIndex, 1);
+            drawConnections();
+            currentConnectionStart = null;
+            return;
+          }
+          currentConnectionStart = {
+            el: connPoint,
+            pos: getCenterCoords(connPoint)
+          };
+        }
+      });
+      connPoint.addEventListener('mouseup', function(e) {
+        e.stopPropagation();
+        if (connPoint.classList.contains('end') && currentConnectionStart) {
+          const startEl = currentConnectionStart.el;
+          const endEl = connPoint;
+          // Prevent linking a block to itself.
+          if (startEl.parentElement === endEl.parentElement) {
+            currentConnectionStart = null;
+            return;
+          }
+          // Allow only one link per end connector.
+          if (connections.some(conn => conn.toEl === endEl)) {
+            currentConnectionStart = null;
+            return;
+          }
+          const connection = {
+            fromEl: startEl,
+            from: getCenterCoords(startEl),
+            toEl: endEl,
+            to: getCenterCoords(endEl)
+          };
+          connections.push(connection);
+          drawConnections();
+        }
+        currentConnectionStart = null;
+      });
+    }
+
+    /************************************
      * Sidebar Tabs and Blocks Setup
      ************************************/
     const tabContent = document.getElementById('tabContent');
 
-    // Define blocks for each tab.
-    // For the Models tab we define two sub–sections.
+    // Blocks for the Models tab.
     const regressionModels = [
       { label: "Linear Regression Model", type: "linearRegression" },
       { label: "Polynomial Regression Model", type: "polynomialRegression" },
@@ -236,20 +396,29 @@
       { label: "Logistic Regression Model", type: "logisticRegression" },
       { label: "Random Forest Classifier", type: "randomForest" }
     ];
+    // Neural network blocks for the Models tab.
+    const nnModels = [
+      { label: "Input Layer", type: "inputLayer" },
+      { label: "Output Layer", type: "outputLayer" }
+    ];
+    // Data blocks.
     const dataBlocks = [
       { label: "Data Block", type: "dataBlock" }
     ];
-    // Define hyperparameter blocks for the Other tab.
+    // Blocks for the Other tab.
     const hyperparamBlocks = [
       { label: "Batch Size", type: "batchSize", default: 32 },
       { label: "Learning Rate", type: "learningRate", default: 0.001 },
       { label: "Epochs", type: "epochs", default: 10 }
     ];
-    // For Other tab, we use hyperparameter blocks.
+    const neuronLayerBlocks = [
+      { label: "Neuron Layer", type: "neuronLayer", default: 16, min: 16, max: 128 }
+    ];
+
     function renderTab(tab) {
       tabContent.innerHTML = "";
       if (tab === "models") {
-        // Render Regression Models section
+        // Regression Models section.
         const regHeading = document.createElement('div');
         regHeading.className = "section-heading";
         regHeading.textContent = "Regression Models";
@@ -263,10 +432,9 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html', block.outerHTML);
           });
         });
-        // Render Classification Models section
+        // Classification Models section.
         const classHeading = document.createElement('div');
         classHeading.className = "section-heading";
         classHeading.textContent = "Classification Models";
@@ -280,7 +448,22 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html', block.outerHTML);
+          });
+        });
+        // Neural Networks section.
+        const nnHeading = document.createElement('div');
+        nnHeading.className = "section-heading";
+        nnHeading.textContent = "Neural Networks";
+        tabContent.appendChild(nnHeading);
+        nnModels.forEach(item => {
+          const block = document.createElement('div');
+          block.classList.add('block');
+          block.setAttribute('draggable', 'true');
+          block.setAttribute('data-type', item.type);
+          block.textContent = item.label;
+          tabContent.appendChild(block);
+          block.addEventListener('dragstart', function(e) {
+            e.dataTransfer.setData('text/plain', item.type);
           });
         });
       } else if (tab === "data") {
@@ -293,10 +476,14 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html', block.outerHTML);
           });
         });
       } else if (tab === "other") {
+        // Hyperparameter blocks.
+        const hyperHeading = document.createElement('div');
+        hyperHeading.className = "section-heading";
+        hyperHeading.textContent = "Hyperparameters";
+        tabContent.appendChild(hyperHeading);
         hyperparamBlocks.forEach(item => {
           const block = document.createElement('div');
           block.classList.add('block');
@@ -307,16 +494,32 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('text/html', block.outerHTML);
-            // Also transfer the default value and label (as JSON)
             e.dataTransfer.setData('hyperparam', JSON.stringify({label: item.label, default: item.default}));
+          });
+        });
+        // Neuron Layer blocks.
+        const neuronHeading = document.createElement('div');
+        neuronHeading.className = "section-heading";
+        neuronHeading.textContent = "Neuron Layers";
+        tabContent.appendChild(neuronHeading);
+        neuronLayerBlocks.forEach(item => {
+          const block = document.createElement('div');
+          block.classList.add('block');
+          block.setAttribute('draggable', 'true');
+          block.setAttribute('data-type', item.type);
+          block.setAttribute('data-default', item.default);
+          block.setAttribute('data-min', item.min);
+          block.setAttribute('data-max', item.max);
+          block.textContent = item.label;
+          tabContent.appendChild(block);
+          block.addEventListener('dragstart', function(e) {
+            e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('neuron', JSON.stringify({label: item.label, default: item.default, min: item.min, max: item.max}));
           });
         });
       }
     }
-    // Set initial tab to "models"
     renderTab("models");
-    // Handle tab header clicks
     document.querySelectorAll('.tab-header div').forEach(tabElem => {
       tabElem.addEventListener('click', function() {
         const tab = this.getAttribute('data-tab');
@@ -325,7 +528,7 @@
     });
 
     /************************************
-     * Workspace Drag & Drop for Creating Model Blocks
+     * Workspace Drag & Drop for Creating Blocks
      ************************************/
     const workspace = document.getElementById('workspace');
     workspace.addEventListener('dragover', function(e) {
@@ -333,13 +536,12 @@
     });
     workspace.addEventListener('drop', function(e) {
       e.preventDefault();
-      // Only create a new model block if dropped directly on the workspace
+      // Create new blocks only if dropped directly on the workspace.
       if (e.target === workspace) {
         const type = e.dataTransfer.getData('text/plain');
-        // Supported model types
+        // Generic model blocks.
         const supportedModels = ["linearRegression", "polynomialRegression", "sgdRegression", "logisticRegression", "randomForest"];
         if (supportedModels.includes(type)) {
-          // Map type to a friendly label.
           const modelLabelMap = {
             linearRegression: "Linear Regression",
             polynomialRegression: "Polynomial Regression",
@@ -347,7 +549,6 @@
             logisticRegression: "Logistic Regression",
             randomForest: "Random Forest Classifier"
           };
-          // Create a generic model block with an added hyperparameter area.
           const modelBlock = document.createElement('div');
           modelBlock.classList.add('draggable', 'model-block');
           modelBlock.setAttribute('data-origin', 'workspace');
@@ -355,7 +556,7 @@
           modelBlock.innerHTML = `
             <h4>${modelLabelMap[type]}</h4>
             <div class="input-group">
-              <input type="text" class="model-name" placeholder="Model Name">
+              <input type="text" class="model-name" placeholder="Enter unique model name">
             </div>
             <div class="input-group">
               <div class="drop-area" data-drop-type="dataBlock" data-purpose="train">
@@ -367,7 +568,7 @@
             </div>
             <div class="input-group ratio-control">
               <button class="decrement">–</button>
-              <span class="ratio-value">0.7</span>
+              <span class="ratio-value">0.2</span>
               <button class="increment">+</button>
             </div>
             <div class="input-group">
@@ -381,13 +582,113 @@
               </div>
             </div>
           `;
-          // Position the block centered at the drop location
           const wsRect = workspace.getBoundingClientRect();
-          modelBlock.style.left = (e.clientX - wsRect.left - 150) + 'px'; // half width of 300px
+          modelBlock.style.left = (e.clientX - wsRect.left - 150) + 'px';
           modelBlock.style.top  = (e.clientY - wsRect.top - 50) + 'px';
           workspace.appendChild(modelBlock);
           makeDraggable(modelBlock);
           addModelBlockHandlers(modelBlock);
+        }
+        // Neural Network Blocks: Input and Output Layers.
+        else if (type === "inputLayer" || type === "outputLayer") {
+          const nnBlock = document.createElement('div');
+          nnBlock.classList.add('draggable', 'nn-block');
+          nnBlock.setAttribute('data-origin', 'workspace');
+          nnBlock.setAttribute('data-model-type', type);
+          if (type === "inputLayer") {
+            nnBlock.classList.add('input-layer');
+            // Input Layer: include train drop area and hyperparameter drop area.
+            nnBlock.innerHTML = `
+              <h4>Input Layer</h4>
+              <div class="input-group">
+                <input type="text" class="model-name" placeholder="Enter unique model name">
+              </div>
+              <div class="input-group">
+                <div class="drop-area" data-drop-type="dataBlock" data-purpose="train">
+                  Drop Train Data Here
+                </div>
+              </div>
+              <div class="input-group ratio-control">
+                <span class="ratio-label">Train to test ratio</span>
+              </div>
+              <div class="input-group ratio-control">
+                <button class="decrement">–</button>
+                <span class="ratio-value">0.2</span>
+                <button class="increment">+</button>
+              </div>
+              <div class="input-group">
+                <div class="hyperparam-area" data-purpose="hyperparam">
+                  Drop Hyperparameter Block(s) Here (Optional)
+                </div>
+              </div>
+              <!-- Connection point: start only -->
+              <div class="connection-point start"></div>
+            `;
+          } else if (type === "outputLayer") {
+            nnBlock.classList.add('output-layer');
+            // Output Layer: include predict drop area.
+            nnBlock.innerHTML = `
+              <h4>Output Layer</h4>
+              <div class="input-group">
+                <div class="drop-area" data-drop-type="dataBlock" data-purpose="predict">
+                  Drop Predict Data Here
+                </div>
+              </div>
+              <!-- Connection point: end only -->
+              <div class="connection-point end"></div>
+            `;
+          }
+          const wsRect = workspace.getBoundingClientRect();
+          nnBlock.style.left = (e.clientX - wsRect.left - 150) + 'px';
+          nnBlock.style.top  = (e.clientY - wsRect.top - 50) + 'px';
+          workspace.appendChild(nnBlock);
+          makeDraggable(nnBlock);
+          addModelBlockHandlers(nnBlock);
+          nnBlock.querySelectorAll('.connection-point').forEach(cp => {
+            attachConnectionEvents(cp);
+          });
+        }
+        // Neuron Layer Blocks (from the Other tab).
+        else if (type === "neuronLayer") {
+          const neuronData = JSON.parse(e.dataTransfer.getData('neuron'));
+          const neuronBlock = document.createElement('div');
+          neuronBlock.classList.add('draggable', 'nn-block', 'neuron-layer');
+          neuronBlock.setAttribute('data-origin', 'workspace');
+          neuronBlock.setAttribute('data-model-type', "feedforwardNN");
+          neuronBlock.innerHTML = `
+            <h4>Neuron Layer</h4>
+            <div class="input-group ratio-control">
+              <button class="decrement">–</button>
+              <span class="neuron-count">${neuronData.default}</span>
+              <button class="increment">+</button>
+            </div>
+            <!-- Two connection points: end on left, start on right -->
+            <div class="connection-point start"></div>
+            <div class="connection-point end"></div>
+          `;
+          const wsRect = workspace.getBoundingClientRect();
+          neuronBlock.style.left = (e.clientX - wsRect.left - 150) + 'px';
+          neuronBlock.style.top  = (e.clientY - wsRect.top - 50) + 'px';
+          workspace.appendChild(neuronBlock);
+          makeDraggable(neuronBlock);
+          neuronBlock.querySelectorAll('.connection-point').forEach(cp => {
+            attachConnectionEvents(cp);
+          });
+          const decBtn = neuronBlock.querySelector('.decrement');
+          const incBtn = neuronBlock.querySelector('.increment');
+          const neuronCountSpan = neuronBlock.querySelector('.neuron-count');
+          const minVal = parseInt(neuronData.min);
+          const maxVal = parseInt(neuronData.max);
+          decBtn.addEventListener('click', function(e) {
+            let value = parseInt(neuronCountSpan.textContent);
+            value = Math.max(minVal, value - 1);
+            neuronCountSpan.textContent = value;
+          });
+          incBtn.addEventListener('click', function(e) {
+            let value = parseInt(neuronCountSpan.textContent);
+            value = Math.min(maxVal, value + 1);
+            neuronCountSpan.textContent = value;
+          });
         }
       }
     });
@@ -403,6 +704,7 @@
           elemRect.left < sidebarRect.right &&
           elemRect.bottom > sidebarRect.top &&
           elemRect.top < sidebarRect.bottom) {
+        removeConnectionsForElement(element);
         element.remove();
       }
     }
@@ -427,6 +729,7 @@
           let newTop  = e.clientY - wsRect.top - offsetY;
           element.style.left = newLeft + 'px';
           element.style.top  = newTop + 'px';
+          updateConnections();
         }
       });
       document.addEventListener('mouseup', function(e) {
@@ -443,7 +746,6 @@
      * Data Drop Handling with Inline Menu (for CSV data)
      *****************************************/
     function showDropMenu(dropElem) {
-      // Create an inline menu with two buttons: Paste and Upload.
       const menu = document.createElement('div');
       menu.classList.add('drop-menu');
       menu.innerHTML = `
@@ -451,11 +753,9 @@
         <button class="upload-btn">Upload</button>
       `;
       dropElem.appendChild(menu);
-      // Paste button handler – FIXED: now stops propagation and removes the menu before updating.
       menu.querySelector('.paste-btn').addEventListener('click', (e) => {
         e.stopPropagation();
         e.preventDefault();
-        // Remove the menu before prompting so that it doesn't interfere.
         menu.remove();
         const csv = window.prompt("Paste CSV data here (rows separated by newlines, values separated by commas):");
         if (csv && csv.trim().length > 0) {
@@ -463,7 +763,6 @@
           dropElem.innerHTML = "Data Loaded";
         }
       });
-      // Upload button handler
       menu.querySelector('.upload-btn').addEventListener('click', (e) => {
         e.stopPropagation();
         e.preventDefault();
@@ -494,35 +793,32 @@
      * Hyperparameter Drop Handling
      *****************************************/
     function attachHyperParamBlock(hyperparamArea, hyperparamData) {
-      // Create a small UI element representing the hyperparameter.
       const hpDiv = document.createElement('div');
       hpDiv.classList.add('hyperparam-block');
-      // Display the parameter name and an input box with the default value.
       hpDiv.innerHTML = `${hyperparamData.label}: <input type="number" value="${hyperparamData.default}" step="any">`;
-      // Mark the element with the hyperparam type.
       hpDiv.setAttribute('data-hp-type', hyperparamData.type);
       hyperparamArea.appendChild(hpDiv);
     }
 
     /*****************************************
-     * Add Event Handlers to Model Block
+     * Add Event Handlers to Model / NN Block
      *****************************************/
     function addModelBlockHandlers(modelBlock) {
-      // Ratio control buttons
       const decBtn = modelBlock.querySelector('.decrement');
       const incBtn = modelBlock.querySelector('.increment');
       const ratioSpan = modelBlock.querySelector('.ratio-value');
-      decBtn.addEventListener('click', function(e) {
-        let value = parseFloat(ratioSpan.textContent);
-        value = Math.max(0.1, (value - 0.1).toFixed(1));
-        ratioSpan.textContent = value;
-      });
-      incBtn.addEventListener('click', function(e) {
-        let value = parseFloat(ratioSpan.textContent);
-        value = Math.min(0.9, (value + 0.1).toFixed(1));
-        ratioSpan.textContent = value;
-      });
-      // For each drop area (Train and Predict data)
+      if (decBtn && incBtn && ratioSpan) {
+        decBtn.addEventListener('click', function(e) {
+          let value = parseFloat(ratioSpan.textContent);
+          value = Math.max(0.1, (value - 0.1).toFixed(1));
+          ratioSpan.textContent = value;
+        });
+        incBtn.addEventListener('click', function(e) {
+          let value = parseFloat(ratioSpan.textContent);
+          value = Math.min(0.9, (value + 0.1).toFixed(1));
+          ratioSpan.textContent = value;
+        });
+      }
       modelBlock.querySelectorAll('.drop-area').forEach(dropElem => {
         dropElem.addEventListener('dragover', function(e) {
           e.preventDefault();
@@ -540,95 +836,156 @@
           }
         });
       });
-      // For the hyperparameter area – allow dropping hyperparameter blocks.
       const hyperparamArea = modelBlock.querySelector('.hyperparam-area');
-      hyperparamArea.addEventListener('dragover', function(e) {
-        e.preventDefault();
-        hyperparamArea.classList.add('hover');
-      });
-      hyperparamArea.addEventListener('dragleave', function(e) {
-        hyperparamArea.classList.remove('hover');
-      });
-      hyperparamArea.addEventListener('drop', function(e) {
-        e.preventDefault();
-        hyperparamArea.classList.remove('hover');
-        const droppedType = e.dataTransfer.getData('text/plain');
-        // Retrieve extra hyperparameter data (label and default value)
-        let hpDataStr = e.dataTransfer.getData('hyperparam');
-        if (hpDataStr) {
-          const hpData = JSON.parse(hpDataStr);
-          // Also include the type in the object
-          hpData.type = droppedType;
-          attachHyperParamBlock(hyperparamArea, hpData);
-        }
-      });
+      if (hyperparamArea) {
+        hyperparamArea.addEventListener('dragover', function(e) {
+          e.preventDefault();
+          hyperparamArea.classList.add('hover');
+        });
+        hyperparamArea.addEventListener('dragleave', function(e) {
+          hyperparamArea.classList.remove('hover');
+        });
+        hyperparamArea.addEventListener('drop', function(e) {
+          e.preventDefault();
+          hyperparamArea.classList.remove('hover');
+          const droppedType = e.dataTransfer.getData('text/plain');
+          let hpDataStr = e.dataTransfer.getData('hyperparam');
+          if (hpDataStr) {
+            const hpData = JSON.parse(hpDataStr);
+            hpData.type = droppedType;
+            attachHyperParamBlock(hyperparamArea, hpData);
+          }
+        });
+      }
     }
 
     /*****************************************
-     * RUN MODEL BUTTON: Gather parameters and send to backend
+     * RUN MODEL BUTTON: Gather parameters and network details
      *****************************************/
     document.getElementById('runBtn').addEventListener('click', function() {
-      // Look for the model block in the workspace.
-      const modelBlock = workspace.querySelector('.model-block');
-      if (!modelBlock) {
-        alert("Please drag a Model block into the workspace.");
+      const nnInput = workspace.querySelector('.input-layer');
+      const nnOutput = workspace.querySelector('.output-layer');
+      let useNeuralNetwork = false;
+      let nnArchitecture = [];
+      if (nnInput && nnOutput) {
+        useNeuralNetwork = true;
+        const neuronBlocks = Array.from(workspace.querySelectorAll('.neuron-layer'));
+        neuronBlocks.sort((a, b) => parseInt(a.style.left) - parseInt(b.style.left));
+        neuronBlocks.forEach(nb => {
+          const count = parseInt(nb.querySelector('.neuron-count').textContent);
+          nnArchitecture.push(count);
+        });
+      }
+      let modelBlocks = workspace.querySelectorAll('.model-block');
+      if (useNeuralNetwork) {
+        modelBlocks = [nnInput];
+      }
+      if (modelBlocks.length === 0) {
+        alert("Please drag at least one Model block into the workspace.");
         return;
       }
-      // Get model type and name
-      const modelType = modelBlock.getAttribute('data-model-type');
-      const modelName = modelBlock.querySelector('.model-name').value || "My Model";
-      // Get ratio
-      const ratio = parseFloat(modelBlock.querySelector('.ratio-value').textContent);
-      // Get CSV data from drop areas.
-      const trainCsv = modelBlock.querySelector('.drop-area[data-purpose="train"]').getAttribute('data-csv');
-      const predictCsv = modelBlock.querySelector('.drop-area[data-purpose="predict"]').getAttribute('data-csv');
-      if (!trainCsv) {
-        alert("Please drop a Data Block onto the Train Data placeholder and provide CSV data.");
-        return;
-      }
-      if (!predictCsv) {
-        alert("Please drop a Data Block onto the Predict Data placeholder and provide CSV data.");
-        return;
-      }
-      // Gather hyperparameter settings if any.
-      const hyperparamArea = modelBlock.querySelector('.hyperparam-area');
-      const hyperparamElements = hyperparamArea.querySelectorAll('.hyperparam-block');
-      const hyperparams = {};
-      hyperparamElements.forEach(elem => {
-        const key = elem.getAttribute('data-hp-type');
-        const value = parseFloat(elem.querySelector('input').value);
-        hyperparams[key] = value;
-      });
-      // Prepare payload
-      const payload = {
-        model_type: modelType,
-        model_name: modelName,
-        ratio: ratio,
-        train_csv_data: trainCsv,
-        predict_csv_data: predictCsv,
-        hyperparams: hyperparams
-      };
-      fetch('/run-model', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.error) {
-          document.getElementById('predictionOutput').textContent = "Error: " + data.error;
-        } else {
-          // Print predictions at the bottom in the predictionOutput div
-          document.getElementById('predictionOutput').textContent = "Predictions: " + data.predictions.join(", ");
-          // Optionally update the predict drop area with loaded data + predictions
-          const predictDrop = modelBlock.querySelector('.drop-area[data-purpose="predict"]');
-          predictDrop.innerHTML = "Data Loaded & Predictions: " + data.predictions.join(", ");
-          console.log("Generated Code:\n" + data.generated_code);
+      let names = [];
+      let duplicate = false;
+      modelBlocks.forEach(block => {
+        const nameInput = block.querySelector('.model-name');
+        const modelName = nameInput ? nameInput.value.trim() : "";
+        if (!modelName) {
+          alert("Every model must have a unique name. Please fill in all model names.");
+          duplicate = true;
         }
-      })
-      .catch(err => {
-        console.error("Error: ", err);
-        document.getElementById('predictionOutput').textContent = "Error: " + err;
+        if (names.includes(modelName)) {
+          alert("Model names must be unique. Duplicate found: " + modelName);
+          duplicate = true;
+        }
+        names.push(modelName);
+      });
+      if (duplicate) return;
+
+      const outputArea = document.getElementById('predictionOutput');
+      outputArea.innerHTML = "";
+
+      modelBlocks.forEach(block => {
+        let modelType = block.getAttribute('data-model-type');
+        let payload = {};
+        if (useNeuralNetwork) {
+          modelType = "feedforwardNN";
+          const modelName = block.querySelector('.model-name').value.trim();
+          const ratio = parseFloat(block.querySelector('.ratio-value').textContent);
+          const trainCsv = block.querySelector('.drop-area[data-purpose="train"]').getAttribute('data-csv');
+          const predictCsv = nnOutput.querySelector('.drop-area[data-purpose="predict"]').getAttribute('data-csv');
+          if (!trainCsv) {
+            alert("Train data missing for model: " + modelName);
+            return;
+          }
+          if (!predictCsv) {
+            alert("Predict data missing for model: " + modelName);
+            return;
+          }
+          const hyperparamArea = block.querySelector('.hyperparam-area');
+          const hyperparamElements = hyperparamArea ? hyperparamArea.querySelectorAll('.hyperparam-block') : [];
+          const hyperparams = {};
+          hyperparamElements.forEach(elem => {
+            const key = elem.getAttribute('data-hp-type');
+            const value = parseFloat(elem.querySelector('input').value);
+            hyperparams[key] = value;
+          });
+          payload = {
+            model_type: modelType,
+            model_name: modelName,
+            ratio: ratio,
+            train_csv_data: trainCsv,
+            predict_csv_data: predictCsv,
+            hyperparams: hyperparams,
+            nn_architecture: nnArchitecture
+          };
+        } else {
+          const modelName = block.querySelector('.model-name').value.trim();
+          const ratio = parseFloat(block.querySelector('.ratio-value').textContent);
+          const trainCsv = block.querySelector('.drop-area[data-purpose="train"]').getAttribute('data-csv');
+          const predictCsv = block.querySelector('.drop-area[data-purpose="predict"]').getAttribute('data-csv');
+          if (!trainCsv) {
+            alert("Train data missing for model: " + modelName);
+            return;
+          }
+          if (!predictCsv) {
+            alert("Predict data missing for model: " + modelName);
+            return;
+          }
+          const hyperparamArea = block.querySelector('.hyperparam-area');
+          const hyperparamElements = hyperparamArea ? hyperparamArea.querySelectorAll('.hyperparam-block') : [];
+          const hyperparams = {};
+          hyperparamElements.forEach(elem => {
+            const key = elem.getAttribute('data-hp-type');
+            const value = parseFloat(elem.querySelector('input').value);
+            hyperparams[key] = value;
+          });
+          payload = {
+            model_type: modelType,
+            model_name: modelName,
+            ratio: ratio,
+            train_csv_data: trainCsv,
+            predict_csv_data: predictCsv,
+            hyperparams: hyperparams
+          };
+        }
+        fetch('/run-model', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+        .then(response => response.json())
+        .then(data => {
+          let resultText = "";
+          if (data.error) {
+            resultText = "Error: " + data.error;
+          } else {
+            resultText = "Predictions: " + data.predictions.join(", ");
+          }
+          outputArea.innerHTML += `<strong>Model: ${payload.model_name}</strong><br>${resultText}<hr>`;
+        })
+        .catch(err => {
+          outputArea.innerHTML += `<strong>Model: ${payload.model_name}</strong><br>Error: ${err}<hr>`;
+        });
       });
     });
   </script>

@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <title>AI Model Builder – Scratch Interface</title>
-  <link href="static/design.css" rel="stylesheet" type="text/css"/>
+
+  <link href="static/dark.css" rel = "stylesheet" type = "text/css" id = "theme-style" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
 </head>
 <body>
   <div class="container">
@@ -12,7 +15,7 @@
       <div class="tab-header">
         <div class="tab-models" data-tab="models">Models</div>
         <div class="tab-data" data-tab="data">Data</div>
-        <div class="tab-other" data-tab="other">Other</div>
+        <div class="tab-other" data-tab="other">Other</div> 
       </div>
       <div class="tab-content" id="tabContent">
         <!-- Content loaded based on active tab -->
@@ -20,6 +23,7 @@
     </div>
     <!-- Workspace -->
     <div class="workspace" id="workspace">
+      <i class="fa-solid fa-circle-half-stroke" onclick="handleClick()" id="lightdark"></i>
       <!-- SVG overlay for connections -->
       <svg id="svgOverlay"></svg>
       <!-- Run container -->
@@ -37,6 +41,19 @@
     let currentConnectionStart = null; // { el, pos }
     let connections = []; // Each connection: { fromEl, from, toEl, to }
     const svgOverlay = document.getElementById('svgOverlay');
+
+    function handleClick() {
+      let theme = document.getElementById("theme-style");
+
+            // Check which CSS file is active and toggle it
+      if (theme.getAttribute("href") === "static/dark.css")   {
+          theme.setAttribute("href", "static/light.css");
+      } 
+      else {
+          theme.setAttribute("href", "static/dark.css");
+      }
+    }
+
 
     // Utility: get center coordinates of an element relative to workspace
     function getCenterCoords(el) {

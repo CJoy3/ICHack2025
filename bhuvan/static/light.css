@@ -290,8 +290,8 @@ z-index: 2;
 }
 
 #navbar_logo{
-    background-color: #13b1f4;
-    background-image: linear-gradient(to top,#b721ff 0%,#21d4fd 100%);
+    background-color: #0061e6;
+    background-image: linear-gradient(to top,#ee4250 0%,#faa701 100%);
     -webkit-background-clip: text;
     -moz-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -316,7 +316,7 @@ z-index: 2;
 }
 
 .navbar_link{
-    color:#13b1f4;
+    color:#034db4;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -327,9 +327,10 @@ z-index: 2;
 }
 
 .navbar_link:hover {
-    color: #4837ff;
+    color: #ee4250;
     transition: all 0.3s ease;
   }
+
 .drop-menu button {
 margin: 5px;
 padding: 5px 10px;

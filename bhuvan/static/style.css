@@ -1,0 +1,223 @@
+
+/* Reset and basic styles */
+body {
+    margin: 0;
+    font-family: sans-serif;
+    overflow: hidden;
+}
+
+#lightdark{
+    position:relative;
+    top:-900px;
+    cursor:pointer;
+    color:white;
+}
+.container {
+    display: flex;
+    height: 100vh;
+}
+/* Sidebar container with tabs */
+.sidebar {
+    width: 250px;
+    background-color: #242526;
+    border-right: 1px solid #242526;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+/* Tab header styles */
+.tab-header {
+    display: flex;
+}
+.tab-header div {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+/*
+.tab-models { background-color: #A5FFC9; } /* Yellow */
+/*
+.tab-data { background-color: #A5C9FF; }   /* Purple */
+/*
+.tab-other { background-color: #FFA500; }    /* Green */
+
+.tab-models { background-color:#21d4fd} /* Yellow */
+.tab-data { background-color:#2179fd }   /* Purple */
+.tab-other { background-color: #931acb }    /* Green */
+
+/* Tab content area */
+.tab-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+}
+/* Section headings for models */
+.section-heading {
+    font-weight: bold;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    text-decoration: underline;
+
+    background-image: linear-gradient(-20deg, #b721ff 0%, #21d4fd 100%);
+    background-size: 100%;
+    -webkit-background-clip: text;
+    -moz-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -moz-text-fill-color: transparent;
+    
+}
+
+/* Block style for draggable blocks in the sidebar */
+.block {
+    padding: 10px;
+    margin: 5px 0;
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    cursor: grab;
+    user-select: none;
+    cursor: grab;
+    position: relative;
+    transition: background-color 0.3s ease-in-out, transform 0.2s;
+    outline: none;
+}
+
+.block:after{
+    background-color: #4837ff;
+    transform: scale(1.075);
+}
+/* Workspace area */
+.workspace {
+    flex: 1;
+    position: relative;
+    background-color: #141414;
+}
+/* Draggable workspace blocks */
+.workspace .draggable {
+    position: absolute;
+    margin: 0;
+    cursor: move;
+}
+/* Generic Model Block UI */
+.model-block {
+    width: 300px;
+    padding: 10px;
+    background-color: #32bddf;
+    border: 2px solid #388e3c;
+    border-radius: 5px;
+}
+.model-block h4 {
+    margin-top: 0;
+}
+.model-block .input-group {
+    margin: 5px 0;
+}
+.model-block input.model-name {
+    width: 100%;
+    padding: 5px;
+    box-sizing: border-box;
+    margin-bottom: 5px;
+}
+.model-block .drop-area {
+    border: 2px dashed #aaa;
+    padding: 10px;
+    text-align: center;
+    min-height: 40px;
+    margin-bottom: 5px;
+    background-color: #fafafa;
+    position: relative;
+}
+.model-block .drop-area.hover {
+    background-color: #e0f7fa;
+}
+.model-block .ratio-control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+}
+.model-block .ratio-control button {
+    padding: 5px 10px;
+    margin: 0 5px;
+    cursor: pointer;
+}
+.model-block .ratio-control span {
+    font-weight: bold;
+    min-width: 30px;
+    text-align: center;
+}
+.model-block .ratio-label {
+    text-align: center;
+    font-size: 14px;
+    margin-bottom: 3px;
+}
+/* Hyperparameter drop area inside model block */
+.model-block .hyperparam-area {
+    border: 2px dashed #777;
+    padding: 5px;
+    text-align: center;
+    min-height: 40px;
+    margin-bottom: 5px;
+    background-color: #f0f0f0;
+}
+/* Hyperparameter block UI attached inside model block */
+.hyperparam-block {
+    border: 1px solid #444;
+    background-color: purple;
+    padding: 3px;
+    margin: 3px;
+    display: inline-block;
+    border-radius: 3px;
+}
+.hyperparam-block input {
+    width: 50px;
+    margin-left: 5px;
+}
+/* Menu for data drop options */
+.drop-menu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+.drop-menu button {
+    margin: 5px;
+    padding: 5px 10px;
+    cursor: pointer;
+}
+/* Run button and prediction output */
+.run-container {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+}
+.run-btn {
+    padding: 10px 15px;
+    background-color: #4CAF50;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-right: 10px;
+}
+.run-btn:hover {
+    background-color: #45a049;
+    transform: scale(1.05);
+}
+#predictionOutput {
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+}

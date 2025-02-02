@@ -145,6 +145,29 @@
     }
 
     /************************************
+     * Neural Network Chain Validation
+     ************************************/
+    function validateNNChain() {
+      const inputLayer = workspace.querySelector('.input-layer');
+      const outputLayer = workspace.querySelector('.output-layer');
+      if (!inputLayer || !outputLayer) return false;
+      const inputConn = inputLayer.querySelector('.connection-point.start');
+      const outputConn = outputLayer.querySelector('.connection-point.end');
+      let visited = new Set();
+      function dfs(currentConn) {
+        if (currentConn === outputConn) return true;
+        visited.add(currentConn);
+        for (let conn of connections) {
+          if (conn.fromEl === currentConn && !visited.has(conn.toEl)) {
+            if (dfs(conn.toEl)) return true;
+          }
+        }
+        return false;
+      }
+      return dfs(inputConn);
+    }
+
+    /************************************
      * Sidebar Tabs and Blocks Setup
      ************************************/
     const tabContent = document.getElementById('tabContent');
@@ -181,7 +204,7 @@
     function renderTab(tab) {
       tabContent.innerHTML = "";
       if (tab === "models") {
-        // Regression Models section.
+        // Render Regression Models section.
         const regHeading = document.createElement('div');
         regHeading.className = "section-heading";
         regHeading.textContent = "Regression Models";
@@ -197,7 +220,7 @@
             e.dataTransfer.setData('text/plain', item.type);
           });
         });
-        // Classification Models section.
+        // Render Classification Models section.
         const classHeading = document.createElement('div');
         classHeading.className = "section-heading";
         classHeading.textContent = "Classification Models";
@@ -214,8 +237,7 @@
             e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
-        
-        // Neural Networks section.
+
         const nnHeading = document.createElement('div');
         nnHeading.className = "section-heading";
         nnHeading.textContent = "Neural Networks";
@@ -362,7 +384,6 @@
     });
     workspace.addEventListener('drop', function(e) {
       e.preventDefault();
-      // Create new blocks only if dropped directly on the workspace.
       if (e.target === workspace) {
         const type = e.dataTransfer.getData('text/plain');
         // Generic model blocks.
@@ -423,7 +444,6 @@
           nnBlock.setAttribute('data-model-type', type);
           if (type === "inputLayer") {
             nnBlock.classList.add('input-layer');
-            // Input Layer: include train drop area and hyperparameter drop area.
             nnBlock.innerHTML = `
               <h4>Input Layer</h4>
               <div class="input-group">
@@ -432,6 +452,11 @@
               <div class="input-group">
                 <div class="drop-area" data-drop-type="dataBlock" data-purpose="train">
                   Drop Train Data Here
+                </div>
+              </div>
+              <div class="input-group">
+                <div class="drop-area" data-drop-type="dataBlock" data-purpose="predict">
+                  Drop Predict Data Here
                 </div>
               </div>
               <div class="input-group ratio-control">
@@ -452,14 +477,10 @@
             `;
           } else if (type === "outputLayer") {
             nnBlock.classList.add('output-layer');
-            // Output Layer: include predict drop area.
+            // --- UPDATED Output Layer Block: Empty (no name or drop placeholders) ---
             nnBlock.innerHTML = `
               <h4>Output Layer</h4>
-              <div class="input-group">
-                <div class="drop-area" data-drop-type="dataBlock" data-purpose="predict">
-                  Drop Predict Data Here
-                </div>
-              </div>
+              <!-- No name or drop areas -->
               <!-- Connection point: end only -->
               <div class="connection-point end"></div>
             `;
@@ -488,7 +509,7 @@
               <span class="neuron-count">${neuronData.default}</span>
               <button class="increment">+</button>
             </div>
-            <!-- Two connection points: end on left, start on right -->
+            <!-- Two connection points: start on right, end on left -->
             <div class="connection-point start"></div>
             <div class="connection-point end"></div>
           `;
@@ -701,9 +722,15 @@
           const count = parseInt(nb.querySelector('.neuron-count').textContent);
           nnArchitecture.push(count);
         });
+        // Validate NN connection chain.
+        if (!validateNNChain()) {
+          alert("Invalid neural network chain: The Input Layer must be connected (through 0 or more Neuron Layers) to the Output Layer.");
+          return;
+        }
       }
       let modelBlocks = workspace.querySelectorAll('.model-block');
       if (useNeuralNetwork) {
+        // When using NN, use the input layer block as the model block.
         modelBlocks = [nnInput];
       }
       if (modelBlocks.length === 0) {
@@ -715,8 +742,8 @@
       modelBlocks.forEach(block => {
         const nameInput = block.querySelector('.model-name');
         const modelName = nameInput ? nameInput.value.trim() : "";
-        if (!modelName) {
-          alert("Every model must have a unique name. Please fill in all model names.");
+        if (!modelName && !block.classList.contains('output-layer')) {
+          alert("Every model (except Output Layer) must have a unique name. Please fill in all model names.");
           duplicate = true;
         }
         if (names.includes(modelName)) {
@@ -734,6 +761,7 @@
         let modelType = block.getAttribute('data-model-type');
         let payload = {};
         if (useNeuralNetwork) {
+          // For neural network, use input layer's datasets and output layer's predict data.
           modelType = "feedforwardNN";
           const modelName = block.querySelector('.model-name').value.trim();
           const ratio = parseFloat(block.querySelector('.ratio-value').textContent);
@@ -807,10 +835,10 @@
           } else {
             resultText = "Predictions: " + data.predictions.join(", ");
           }
-          outputArea.innerHTML += `<strong>Model: ${payload.model_name}</strong><br>${resultText}<hr>`;
+          outputArea.innerHTML += `<strong>Model: ${payload.model_name || "Neural Network"}</strong><br>${resultText}<hr>`;
         })
         .catch(err => {
-          outputArea.innerHTML += `<strong>Model: ${payload.model_name}</strong><br>Error: ${err}<hr>`;
+          outputArea.innerHTML += `<strong>Model: ${payload.model_name || "Neural Network"}</strong><br>Error: ${err}<hr>`;
         });
       });
 });

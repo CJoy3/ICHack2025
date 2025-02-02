@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <title>AI Model Builder – Scratch Interface</title>
+
   <link href="static/dark.css" rel = "stylesheet" type = "text/css" id = "theme-style" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
 </head>
 <body>
   <div class="container">
@@ -209,8 +211,10 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
+        
         // Neural Networks section.
         const nnHeading = document.createElement('div');
         nnHeading.className = "section-heading";
@@ -225,8 +229,10 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
+        
       } else if (tab === "data") {
         dataBlocks.forEach(item => {
           const block = document.createElement('div');
@@ -237,8 +243,10 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html',block.outerHTML);
           });
         });
+        
       } else if (tab === "other") {
         // Hyperparameter blocks.
         const hyperHeading = document.createElement('div');
@@ -255,8 +263,10 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
+            e.dataTransfer.setData('text/html',block.outerHTML);
             e.dataTransfer.setData('hyperparam', JSON.stringify({label: item.label, default: item.default}));
           });
+          
         });
         // Neuron Layer blocks.
         const neuronHeading = document.createElement('div');
@@ -275,19 +285,74 @@
           tabContent.appendChild(block);
           block.addEventListener('dragstart', function(e) {
             e.dataTransfer.setData('text/plain', item.type);
-            e.dataTransfer.setData('neuron', JSON.stringify({label: item.label, default: item.default, min: item.min, max: item.max}));
+            e.dataTransfer.setData('text/html',block.outerHTML);
+            e.dataTransfer.setData('neuron', JSON.stringify({label: item.label, default: item.default,min: item.min, max: item.max}));
           });
         });
       }
+      showInfoOfBlocks();
+    
     }
     renderTab("models");
+    
     document.querySelectorAll('.tab-header div').forEach(tabElem => {
       tabElem.addEventListener('click', function() {
         const tab = this.getAttribute('data-tab');
         renderTab(tab);
       });
     });
+    function showInfoOfBlocks() {
+    // Create the tooltip div only once
+        const tooltip = document.createElement("div");
+        tooltip.className = "tooltip";
+        tooltip.style.position = "absolute";
+        tooltip.style.display = "none";
+        tooltip.style.padding = "5px 10px";
+        tooltip.style.background = "black";
+        tooltip.style.color = "white";
+        tooltip.style.borderRadius = "5px";
+        tooltip.style.fontSize = "12px";
+        document.body.appendChild(tooltip);
 
+        // Define the tooltips for each type of block
+        const tooltipsInfo = {
+            "linearRegression": "A simple model for predicting a continuous value based on input features.",
+            "polynomialRegression": "A regression model that captures nonlinear relationships between variables.",
+            "sgdRegression": "An optimization-based regression technique useful for large datasets.",
+            "logisticRegression": "A classification model used to predict binary outcomes.",
+            "randomForest": "An ensemble learning method for classification and regression tasks.",
+            "Input Layer": "This is where the train data is entered for the neural network",
+            "Output Layer": "This is where the test data is entered for the neural network",
+            "dataBlock": "Represents a dataset that can be used for training and prediction.",
+            "batchSize": "Determines the number of training samples per update.",
+            "learningRate": "Controls the step size for updating model weights during training.",
+            "epochs": "Defines the number of times the model sees the entire dataset during training."
+        };
+
+        // Select all blocks after renderTab() creates them
+        document.querySelectorAll(".block").forEach(block => {
+            block.addEventListener("mouseenter", function(event) {
+                const type = event.target.getAttribute("data-type");
+                if (tooltipsInfo[type]) {
+                    tooltip.textContent = tooltipsInfo[type];
+                    tooltip.style.display = "block";
+                    tooltip.style.left = event.pageX + 10 + "px"; // Adjust for slight offset
+                    tooltip.style.top = event.pageY + 10 + "px";
+                }
+            });
+
+
+            block.addEventListener("mousemove", function(event) {
+                tooltip.style.left = event.pageX + 10 + "px";
+                tooltip.style.top = event.pageY + 10 + "px";
+            });
+
+            block.addEventListener("mouseleave", function() {
+                tooltip.style.display = "none";
+            });
+        });
+        
+}
     /************************************
      * Workspace Drag & Drop for Creating Blocks
      ************************************/
@@ -748,7 +813,7 @@
           outputArea.innerHTML += `<strong>Model: ${payload.model_name}</strong><br>Error: ${err}<hr>`;
         });
       });
-    });
+});
   </script>
 </body>
 </html>

@@ -354,7 +354,13 @@
             randomForest: "Random Forest Classifier"
           };
           const modelBlock = document.createElement('div');
+          if (type === "logisticRegression" || type === "randomForest"){
+            modelBlock.classList.add('draggable', 'model-block2');
+          }
+          else {
           modelBlock.classList.add('draggable', 'model-block');
+          }
+
           modelBlock.setAttribute('data-origin', 'workspace');
           modelBlock.setAttribute('data-model-type', type);
           modelBlock.innerHTML = `

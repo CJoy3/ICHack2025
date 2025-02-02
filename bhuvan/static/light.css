@@ -124,6 +124,67 @@ cursor: move;
     border: 2px solid #ee4250;
     border-radius: 5px;
     }
+.model-block2 {
+    width: 300px;
+    padding: 10px;
+    background-color: #faa701;
+    border: 2px solid #faa701;
+    border-radius: 5px;
+    }
+    .model-block2  h4 {
+        margin-top: 0;
+        }
+    .model-block2  .input-group {
+    margin: 5px 0;
+    }
+    .model-block2  input.model-name {
+    width: 100%;
+    padding: 5px;
+    box-sizing: border-box;
+    margin-bottom: 5px;
+    }
+    .model-block2  .drop-area {
+    border: 2px dashed #aaa;
+    padding: 10px;
+    text-align: center;
+    min-height: 40px;
+    margin-bottom: 5px;
+    background-color: #fafafa;
+    position: relative;
+    }
+    .model-block2 .drop-area.hover {
+    background-color: #e0f7fa;
+    }
+    .model-block2  .ratio-control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 5px;
+    }
+    .model-block2  .ratio-control button {
+    padding: 5px 10px;
+    margin: 0 5px;
+    cursor: pointer;
+    }
+    .model-block2  .ratio-control span {
+    font-weight: bold;
+    min-width: 30px;
+    text-align: center;
+    }
+    .model-block2  .ratio-label {
+    text-align: center;
+    font-size: 14px;
+    margin-bottom: 3px;
+    }
+    /* Hyperparameter drop area inside model block */
+    .model-block2 .hyperparam-area {
+    border: 2px dashed #777;
+    padding: 5px;
+    text-align: center;
+    min-height: 40px;
+    margin-bottom: 5px;
+    background-color: #f0f0f0;
+    }
 .model-block h4 {
 margin-top: 0;
 }
